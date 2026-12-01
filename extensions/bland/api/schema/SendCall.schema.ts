@@ -7,9 +7,13 @@ import {
   WebhookEventsSchema,
 } from './atoms'
 
+const isBlank = (value: unknown): boolean => isNil(value) || isEmpty(value)
+
 export const SendCallInputSchema = z
   .looseObject({
     pathway_id: z.string().optional(),
+    // Mutually exclusive with `pathway_id` and `persona_id`; the agent's graph supplies the instructions, so `task` must be omitted.
+    agent_id: z.string().optional(),
     pathway_version: z.number().optional(),
     phone_number: z.string().min(1), // For best results, use the E.164 format.
     task: z.string().min(1).optional(),
@@ -64,15 +68,27 @@ export const SendCallInputSchema = z
     answered_by_enabled: z.boolean().optional(),
   })
   .refine(
-    (data) => {
-      if (isNil(data.pathway_id) && isEmpty(data.pathway_id)) {
-        return !isNil(data.task) && !isEmpty(data.task)
-      }
-      return true
+    (data) =>
+      isBlank(data.agent_id) ||
+      (isBlank(data.pathway_id) && isBlank(data.persona_id)),
+    {
+      path: ['agent_id'],
+      error: '`agent_id` cannot be combined with `pathway_id` or `persona_id`',
     },
+  )
+  .refine((data) => isBlank(data.agent_id) || isBlank(data.task), {
+    path: ['task'],
+    error: '`task` must be omitted when providing an `agent_id`',
+  })
+  .refine(
+    (data) =>
+      !isBlank(data.pathway_id) ||
+      !isBlank(data.agent_id) ||
+      !isBlank(data.task),
     {
       path: ['task'],
-      error: '`task` is required when not providing a `pathway_id`',
+      error:
+        '`task` is required when not providing a `pathway_id` or `agent_id`',
     },
   )
   .refine((data) => {

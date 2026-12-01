@@ -13,8 +13,9 @@ export const sendCallWithPathway: Action<
 > = {
   key: 'sendCallWithPathway',
   category: Category.COMMUNICATION,
-  title: 'Send call with pathway',
-  description: 'Send an AI phone call based on a pathway',
+  title: 'Send call with pathway or agent',
+  description:
+    'Send an AI phone call based on a pathway or a Bland Agent. Provide either a Pathway ID or an Agent ID.',
   fields,
   previewable: true,
   dataPoints,
@@ -49,7 +50,9 @@ export const sendCallWithPathway: Action<
           '23b4bee6-0fba-4d1c-b719-1248c400a2e7',
       }
       const resolvedPathwayId =
-        PATHWAY_ID_OVERRIDES[fields.pathwayId] ?? fields.pathwayId
+        fields.pathwayId === undefined
+          ? undefined
+          : (PATHWAY_ID_OVERRIDES[fields.pathwayId] ?? fields.pathwayId)
       if (resolvedPathwayId !== fields.pathwayId) {
         helpers.log(
           {
@@ -66,6 +69,7 @@ export const sendCallWithPathway: Action<
         ...otherData, // there was a 'webhook' field in this otherData object
         phone_number: fields.phoneNumber,
         pathway_id: resolvedPathwayId,
+        agent_id: fields.agentId,
         request_data: fields.requestData,
         metadata: {
           ...fields.metadata,
@@ -100,7 +104,9 @@ export const sendCallWithPathway: Action<
         },
         events: [
           addActivityEventLog({
-            message: `Request for call with pathway sent to Bland.\nStatus: ${data.status}\nCall ID: ${data.call_id}\nMessage: ${data.message}`,
+            message: `Request for call with ${
+              fields.agentId !== undefined ? 'agent' : 'pathway'
+            } sent to Bland.\nStatus: ${data.status}\nCall ID: ${data.call_id}\nMessage: ${data.message}`,
           }),
         ],
       })

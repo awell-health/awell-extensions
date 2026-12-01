@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an optional **Agent ID** field to `sendCallWithPathway` (now titled "Send call with pathway or agent"). It sends Bland's `agent_id`, which runs a dashboard Agent's saved graph. **Pathway ID** is no longer required: set exactly one of Pathway ID or Agent ID, and the action errors before calling Bland if both or neither are set. **Pathway version** cannot be combined with an Agent ID. Existing activities that set a Pathway ID behave as before.
+
 - Fixed **Tools**, **Dynamic data** and **Pronunciation guide** on `sendCall` and `sendCallWithPathway` sending an empty array to Bland when the field was cleared (`""`, `[]` or `{}`). Bland rejects `tools: []` with a `400`. An empty value is now treated as not set and left out of the request.
 
 - When Bland rejects a request, the error on the activity now includes the HTTP status and Bland's response body (for example `{"status":"error","message":"Invalid parameters","errors":[...]}`) instead of only `Request failed with status code 400`. This applies to every Bland action.

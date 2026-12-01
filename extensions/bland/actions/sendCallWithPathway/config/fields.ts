@@ -31,16 +31,25 @@ export const fields = {
   pathwayId: {
     id: 'pathwayId',
     label: 'Pathway ID',
-    description: 'The pathway ID for the pathway you have created.',
+    description:
+      'The pathway ID for the pathway you have created. Provide either a Pathway ID or an Agent ID, not both.',
     type: FieldType.TEXT,
-    required: true,
+    required: false,
   },
   pathwayVersion: {
     id: 'pathwayVersion',
     label: 'Pathway version',
     description:
-      'The version number of the pathway to use for the call. Defaults to the production version.',
+      'The version number of the pathway to use for the call. Defaults to the production version. Only applies when using a Pathway ID.',
     type: FieldType.NUMERIC,
+    required: false,
+  },
+  agentId: {
+    id: 'agentId',
+    label: 'Agent ID',
+    description:
+      "The UUID of a Bland Agent in your organization. Runs the agent's saved graph. Requires an organization API key. Provide either an Agent ID or a Pathway ID, not both.",
+    type: FieldType.TEXT,
     required: false,
   },
   webhook: {
@@ -355,59 +364,82 @@ export const fields = {
   },
 } satisfies Record<string, Field>
 
-export const FieldsValidationSchema = z.object({
-  phoneNumber: z.string().trim().min(1),
-  pathwayId: z.string().trim().min(1),
-  pathwayVersion: z.number().optional(),
-  voice: z.string().optional(),
-  background_track: BackgroundTrackEnum.optional(),
-  first_sentence: z.string().optional(),
-  wait_for_greeting: dropdownOptionsBooleanSchema.optional(),
-  block_interruptions: dropdownOptionsBooleanSchema.optional(),
-  interruption_threshold: z.number().optional(),
-  model: ModelSchema.optional(),
-  temperature: z.number().optional(),
-  dynamic_data: JsonArraySchema.optional(),
-  keywords: z
-    .string()
-    .transform((val) =>
-      val
-        .trim()
-        .split(',')
-        .map((keyword) => keyword.trim()),
-    )
-    .optional(),
-  pronunciation_guide: JsonArraySchema.optional(),
-  language: z.string().optional(),
-  local_dialing: dropdownOptionsBooleanSchema.optional(),
-  voicemail_sms: JsonObjectSchema.optional(),
-  dispatch_hours: JsonObjectSchema.optional(),
-  sensitive_voicemail_detection: dropdownOptionsBooleanSchema.optional(),
-  noise_cancellation: dropdownOptionsBooleanSchema.optional(),
-  ignore_button_press: dropdownOptionsBooleanSchema.optional(),
-  timezone: z.string().optional(),
-  tools: JsonArraySchema.optional(),
-  voicemail_message: z.string().optional(),
-  voicemail_action: VoicemailActionFieldSchema,
-  retry: JsonObjectSchema.optional(),
-  max_duration: z.number().optional(),
-  webhook: z.string().optional(),
-  record: dropdownOptionsBooleanSchema.optional(),
-  metadata: JsonObjectSchema.optional(),
-  analysis_preset: z.string().optional(),
-  available_tags: z
-    .string()
-    .transform((val) =>
-      val
-        .trim()
-        .split(',')
-        .map((tag) => tag.trim()),
-    )
-    .optional(),
-  geospatial_dialing: z.string().optional(),
-  precall_dtmf_sequence: z.string().optional(),
-  requestData: JsonObjectSchema.optional(),
-  analysisSchema: JsonObjectSchema.optional(),
-  otherData: JsonObjectSchema.optional(),
-  completeExtensionActivityAsync: z.boolean().default(false),
-} satisfies Record<keyof typeof fields, ZodType>)
+/** Empty or whitespace-only input counts as not set. */
+const OptionalIdSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((val) => (val === '' ? undefined : val))
+
+export const FieldsValidationSchema = z
+  .object({
+    phoneNumber: z.string().trim().min(1),
+    pathwayId: OptionalIdSchema,
+    pathwayVersion: z.number().optional(),
+    agentId: OptionalIdSchema,
+    voice: z.string().optional(),
+    background_track: BackgroundTrackEnum.optional(),
+    first_sentence: z.string().optional(),
+    wait_for_greeting: dropdownOptionsBooleanSchema.optional(),
+    block_interruptions: dropdownOptionsBooleanSchema.optional(),
+    interruption_threshold: z.number().optional(),
+    model: ModelSchema.optional(),
+    temperature: z.number().optional(),
+    dynamic_data: JsonArraySchema.optional(),
+    keywords: z
+      .string()
+      .transform((val) =>
+        val
+          .trim()
+          .split(',')
+          .map((keyword) => keyword.trim()),
+      )
+      .optional(),
+    pronunciation_guide: JsonArraySchema.optional(),
+    language: z.string().optional(),
+    local_dialing: dropdownOptionsBooleanSchema.optional(),
+    voicemail_sms: JsonObjectSchema.optional(),
+    dispatch_hours: JsonObjectSchema.optional(),
+    sensitive_voicemail_detection: dropdownOptionsBooleanSchema.optional(),
+    noise_cancellation: dropdownOptionsBooleanSchema.optional(),
+    ignore_button_press: dropdownOptionsBooleanSchema.optional(),
+    timezone: z.string().optional(),
+    tools: JsonArraySchema.optional(),
+    voicemail_message: z.string().optional(),
+    voicemail_action: VoicemailActionFieldSchema,
+    retry: JsonObjectSchema.optional(),
+    max_duration: z.number().optional(),
+    webhook: z.string().optional(),
+    record: dropdownOptionsBooleanSchema.optional(),
+    metadata: JsonObjectSchema.optional(),
+    analysis_preset: z.string().optional(),
+    available_tags: z
+      .string()
+      .transform((val) =>
+        val
+          .trim()
+          .split(',')
+          .map((tag) => tag.trim()),
+      )
+      .optional(),
+    geospatial_dialing: z.string().optional(),
+    precall_dtmf_sequence: z.string().optional(),
+    requestData: JsonObjectSchema.optional(),
+    analysisSchema: JsonObjectSchema.optional(),
+    otherData: JsonObjectSchema.optional(),
+    completeExtensionActivityAsync: z.boolean().default(false),
+  } satisfies Record<keyof typeof fields, ZodType>)
+  .refine(
+    (data) => (data.pathwayId === undefined) !== (data.agentId === undefined),
+    {
+      path: ['pathwayId'],
+      error: 'Provide exactly one of Pathway ID or Agent ID',
+    },
+  )
+  .refine(
+    (data) => data.agentId === undefined || data.pathwayVersion === undefined,
+    {
+      path: ['pathwayVersion'],
+      error: 'Pathway version can only be used with a Pathway ID',
+    },
+  )
