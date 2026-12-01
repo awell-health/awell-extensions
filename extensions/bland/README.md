@@ -21,7 +21,9 @@ The signature proves who sent a webhook, not when: Bland's documentation describ
 
 Initiates an AI phone call using a simple prompt or a conversational pathway agent built on the Bland platform. This action is asynchronous—it triggers a call request in Bland, which queues the call. Note that the action only confirms that Bland has received the request; it does not wait for the call to complete or handle any callbacks from Bland.
 
-The "Send call with pathway or agent" action runs either a **Pathway** (set **Pathway ID**, and optionally **Pathway version**) or a **Bland Agent** (set **Agent ID**). Set exactly one of the two: Bland rejects a call that combines `agent_id` with `pathway_id`. An Agent ID requires an organization API key, and the agent's saved graph supplies the instructions, so no task is sent.
+The "Send call with pathway or agent" action runs either a **Pathway** (set **Pathway ID**, and optionally **Pathway version**) or a **Bland Agent** (set **Agent ID**, and optionally **Agent version**). Set exactly one of the two: Bland rejects a call that combines `agent_id` with `pathway_id`. An Agent ID requires an organization API key, and the agent's saved graph supplies the instructions, so no task is sent.
+
+On agent calls, the agent's settings act as defaults that the action's fields override. Bland rejects **Tools** (the agent's own tools drive the call) and ignores the **Analysis preset**. The action always sends `metadata` (it carries the Awell patient, care flow and activity IDs the webhooks need), so the agent's default metadata object is replaced rather than merged. See [Bland's send call reference](https://docs.bland.ai/api-v1/post/calls#choose-what-runs-your-call).
 
 Awell lets you specify both the data you want to send to Bland and the structured data you’d like to receive in return. This is achieved by defining the request data for outgoing information and an analysis schema for the structured data you’ll get back.
 

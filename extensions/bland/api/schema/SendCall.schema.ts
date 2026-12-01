@@ -14,6 +14,7 @@ export const SendCallInputSchema = z
     pathway_id: z.string().optional(),
     // Mutually exclusive with `pathway_id` and `persona_id`; the agent's graph supplies the instructions, so `task` must be omitted.
     agent_id: z.string().optional(),
+    agent_version: z.string().optional(), // Requires `agent_id`; a number is rejected by Bland.
     pathway_version: z.number().optional(),
     phone_number: z.string().min(1), // For best results, use the E.164 format.
     task: z.string().min(1).optional(),
@@ -76,6 +77,14 @@ export const SendCallInputSchema = z
       error: '`agent_id` cannot be combined with `pathway_id` or `persona_id`',
     },
   )
+  .refine((data) => !isBlank(data.agent_id) || isBlank(data.agent_version), {
+    path: ['agent_version'],
+    error: '`agent_version` requires `agent_id`',
+  })
+  .refine((data) => isBlank(data.agent_id) || isBlank(data.tools), {
+    path: ['tools'],
+    error: '`tools` cannot be used with `agent_id`',
+  })
   .refine((data) => isBlank(data.agent_id) || isBlank(data.task), {
     path: ['task'],
     error: '`task` must be omitted when providing an `agent_id`',

@@ -48,8 +48,16 @@ export const fields = {
     id: 'agentId',
     label: 'Agent ID',
     description:
-      "The UUID of a Bland Agent in your organization. Runs the agent's saved graph. Requires an organization API key. Provide either an Agent ID or a Pathway ID, not both.",
+      "The UUID of a Bland Agent in your organization. Runs the agent's saved graph. Requires an organization API key. Provide either an Agent ID or a Pathway ID, not both. On agent calls, Tools are rejected and the Analysis preset is ignored.",
     type: FieldType.TEXT,
+    required: false,
+  },
+  agentVersion: {
+    id: 'agentVersion',
+    label: 'Agent version',
+    description:
+      'The agent version and environment to run: "production", "staging", "latest", a published version such as "1.2.0", or "branch:<name>". Defaults to the production pin, which can be routed to an active experiment. Only applies when using an Agent ID.',
+    type: FieldType.STRING,
     required: false,
   },
   webhook: {
@@ -241,7 +249,8 @@ export const fields = {
   tools: {
     id: 'tools',
     label: 'Tools',
-    description: 'Interact with the real world through API calls.',
+    description:
+      'Interact with the real world through API calls. Cannot be used with an Agent ID.',
     type: FieldType.JSON,
     required: false,
   },
@@ -303,7 +312,7 @@ export const fields = {
     id: 'analysis_preset',
     label: 'Analysis preset',
     description:
-      'The analysis preset UUID used to analyze the call, must be created on the analysis presets page.',
+      'The analysis preset UUID used to analyze the call, must be created on the analysis presets page. Ignored by Bland on agent calls.',
     type: FieldType.STRING,
     required: false,
   },
@@ -377,6 +386,7 @@ export const FieldsValidationSchema = z
     pathwayId: OptionalIdSchema,
     pathwayVersion: z.number().optional(),
     agentId: OptionalIdSchema,
+    agentVersion: OptionalIdSchema,
     voice: z.string().optional(),
     background_track: BackgroundTrackEnum.optional(),
     first_sentence: z.string().optional(),
@@ -443,3 +453,15 @@ export const FieldsValidationSchema = z
       error: 'Pathway version can only be used with a Pathway ID',
     },
   )
+  .refine(
+    (data) => data.agentId !== undefined || data.agentVersion === undefined,
+    {
+      path: ['agentVersion'],
+      error: 'Agent version can only be used with an Agent ID',
+    },
+  )
+  .refine((data) => data.agentId === undefined || data.tools === undefined, {
+    path: ['tools'],
+    error:
+      "Tools cannot be used with an Agent ID; the agent's own tools drive the call",
+  })

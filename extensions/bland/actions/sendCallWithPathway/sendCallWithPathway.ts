@@ -70,6 +70,7 @@ export const sendCallWithPathway: Action<
         phone_number: fields.phoneNumber,
         pathway_id: resolvedPathwayId,
         agent_id: fields.agentId,
+        agent_version: fields.agentVersion,
         request_data: fields.requestData,
         metadata: {
           ...fields.metadata,

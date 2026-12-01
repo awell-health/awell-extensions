@@ -58,7 +58,77 @@ describe('Bland - agent_id support', () => {
     })
   })
 
+  describe('sendCallWithPathway fields: agent version and tools', () => {
+    it('accepts an Agent version with an Agent ID', () => {
+      const parsed = FieldsValidationSchema.parse({
+        phoneNumber: '+12133734253',
+        agentId: AGENT_ID,
+        agentVersion: ' staging ',
+      })
+      expect(parsed.agentVersion).toBe('staging')
+    })
+
+    it('treats a blank Agent version as not set', () => {
+      const parsed = FieldsValidationSchema.parse({
+        phoneNumber: '+12133734253',
+        pathwayId: 'pathway-id',
+        agentVersion: '',
+      })
+      expect(parsed.agentVersion).toBeUndefined()
+    })
+
+    it('rejects an Agent version without an Agent ID', () => {
+      expect(() =>
+        FieldsValidationSchema.parse({
+          phoneNumber: '+12133734253',
+          pathwayId: 'pathway-id',
+          agentVersion: 'production',
+        }),
+      ).toThrow('Agent version can only be used with an Agent ID')
+    })
+
+    it('rejects Tools with an Agent ID', () => {
+      expect(() =>
+        FieldsValidationSchema.parse({
+          phoneNumber: '+12133734253',
+          agentId: AGENT_ID,
+          tools: JSON.stringify([{ name: 'lookup' }]),
+        }),
+      ).toThrow('Tools cannot be used with an Agent ID')
+    })
+
+    it('allows cleared Tools with an Agent ID', () => {
+      expect(() =>
+        FieldsValidationSchema.parse({
+          phoneNumber: '+12133734253',
+          agentId: AGENT_ID,
+          tools: '[]',
+        }),
+      ).not.toThrow()
+    })
+  })
+
   describe('SendCallInputSchema', () => {
+    it('rejects agent_version without agent_id', () => {
+      expect(() =>
+        SendCallInputSchema.parse({
+          phone_number: '+1',
+          pathway_id: 'pathway-id',
+          agent_version: 'production',
+        }),
+      ).toThrow('`agent_version` requires `agent_id`')
+    })
+
+    it('rejects tools with agent_id', () => {
+      expect(() =>
+        SendCallInputSchema.parse({
+          phone_number: '+1',
+          agent_id: AGENT_ID,
+          tools: [{ name: 'lookup' }],
+        }),
+      ).toThrow('`tools` cannot be used with `agent_id`')
+    })
+
     it('accepts agent_id without task or pathway_id', () => {
       expect(() =>
         SendCallInputSchema.parse({ phone_number: '+1', agent_id: AGENT_ID }),
@@ -135,7 +205,7 @@ describe('Bland - agent_id support', () => {
 
     it('sends agent_id and no pathway_id to Bland', async () => {
       await extensionAction.onEvent({
-        payload: payloadWith({ agentId: AGENT_ID }),
+        payload: payloadWith({ agentId: AGENT_ID, agentVersion: '1.2.0' }),
         onComplete,
         onError,
         helpers,
@@ -145,6 +215,7 @@ describe('Bland - agent_id support', () => {
       expect(onError).not.toHaveBeenCalled()
       const body = sendCallSpy.mock.calls[0][0]
       expect(body.agent_id).toBe(AGENT_ID)
+      expect(body.agent_version).toBe('1.2.0')
       expect(body.pathway_id).toBeUndefined()
       expect(body.task).toBeUndefined()
       expect(onComplete).toHaveBeenCalledWith(

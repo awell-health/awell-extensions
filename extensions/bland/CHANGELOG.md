@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added an optional **Agent ID** field to `sendCallWithPathway` (now titled "Send call with pathway or agent"). It sends Bland's `agent_id`, which runs a dashboard Agent's saved graph. **Pathway ID** is no longer required: set exactly one of Pathway ID or Agent ID, and the action errors before calling Bland if both or neither are set. **Pathway version** cannot be combined with an Agent ID. Existing activities that set a Pathway ID behave as before.
+- Added an optional **Agent ID** field to `sendCallWithPathway` (now titled "Send call with pathway or agent"). It sends Bland's `agent_id`, which runs a dashboard Agent's saved graph. **Pathway ID** is no longer required: set exactly one of Pathway ID or Agent ID, and the action errors before calling Bland if both or neither are set. **Pathway version** cannot be combined with an Agent ID. A new optional **Agent version** field sends Bland's `agent_version` (for example `production`, `staging`, `latest`, `1.2.0` or `branch:<name>`) and requires an Agent ID. **Tools** cannot be combined with an Agent ID, because Bland rejects call-level tools on agent calls; Bland also ignores the **Analysis preset** on agent calls. Existing activities that set a Pathway ID behave as before.
 
 - Fixed **Tools**, **Dynamic data** and **Pronunciation guide** on `sendCall` and `sendCallWithPathway` sending an empty array to Bland when the field was cleared (`""`, `[]` or `{}`). Bland rejects `tools: []` with a `400`. An empty value is now treated as not set and left out of the request.
 
