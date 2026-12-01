@@ -69,6 +69,17 @@ When retrieving the call details, Bland will return data about the call in the f
 
 [Also see Bland documentation.](https://docs.bland.ai/api-v1/post/calls)
 
+### Send call with agent
+
+Initiates an AI phone call run by a [Bland Agent](https://docs.bland.ai/api-v1/post/calls#choose-what-runs-your-call): the agent's saved graph drives the conversation, so there is no task or pathway to set. Like the pathway action, it only confirms that Bland has queued the call.
+
+- **Agent ID** (required) is the UUID of an agent in your Bland organization. Bland only accepts it with an organization API key.
+- **Agent version** (optional) picks the version and environment: `production`, `staging`, `latest`, a published version such as `1.2.0`, or `branch:<name>`. Left empty, Bland uses the production pin, which can be routed to an active experiment.
+
+The agent's own settings act as defaults. Fill in a field such as **Voice** or **Max duration** only to override the agent's setting. **Request data** and **Metadata** work as in the pathway action, but Bland treats an explicit `request_data` or `metadata` object as a replacement for the agent's default object, not a merge. The action always sends `metadata`, because it carries the Awell patient, care flow and activity IDs the webhooks need, so if the agent has default metadata, the action's metadata replaces it.
+
+This action has no **Tools** field, because Bland rejects call-level tools on agent calls, and no **Analysis preset** field, because Bland ignores it on agent calls.
+
 ### Get call details
 
 Retrieve the details of a call based on the provider call ID.

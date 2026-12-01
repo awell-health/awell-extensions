@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `sendCallWithAgent` action: send a call run by a Bland Agent via `POST /v1/calls` with `agent_id` and an optional `agent_version`. It shares the pathway action's fields, without Pathway ID, Pathway version, Tools and Analysis preset, which don't apply to agent calls. `sendCallWithPathway` is unchanged. The request to Bland is now checked before sending: `agent_id` cannot be combined with `pathway_id`, `persona_id`, `task` or `tools`, and `agent_version` requires `agent_id`.
+
 - Fixed **Tools**, **Dynamic data** and **Pronunciation guide** on `sendCall` and `sendCallWithPathway` sending an empty array to Bland when the field was cleared (`""`, `[]` or `{}`). Bland rejects `tools: []` with a `400`. An empty value is now treated as not set and left out of the request.
 
 - When Bland rejects a request, the error on the activity now includes the HTTP status and Bland's response body (for example `{"status":"error","message":"Invalid parameters","errors":[...]}`) instead of only `Request failed with status code 400`. This applies to every Bland action.
