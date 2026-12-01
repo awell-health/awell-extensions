@@ -5,6 +5,8 @@ import { sendCall } from '../actions/sendCall/sendCall'
 import { sendCallWithPathway } from '../actions/sendCallWithPathway'
 import * as sendCallConfig from '../actions/sendCall/config'
 import * as sendCallWithPathwayConfig from '../actions/sendCallWithPathway/config'
+import { sendCallWithAgent } from '../actions/sendCallWithAgent'
+import * as sendCallWithAgentConfig from '../actions/sendCallWithAgent/config'
 
 const actions = [
   {
@@ -18,6 +20,12 @@ const actions = [
     action: sendCallWithPathway,
     config: sendCallWithPathwayConfig,
     baseFields: { phoneNumber: '+12133734253', pathwayId: 'pathwayId' },
+  },
+  {
+    name: 'sendCallWithAgent',
+    action: sendCallWithAgent,
+    config: sendCallWithAgentConfig,
+    baseFields: { phoneNumber: '+12133734253', agentId: 'agentId' },
   },
 ]
 

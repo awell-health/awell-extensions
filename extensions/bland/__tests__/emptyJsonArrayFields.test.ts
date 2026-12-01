@@ -2,26 +2,36 @@ import { TestHelpers } from '@awell-health/extensions-core'
 import { BlandApiClient } from '../api/client'
 import { sendCall } from '../actions/sendCall/sendCall'
 import { sendCallWithPathway } from '../actions/sendCallWithPathway'
+import { sendCallWithAgent } from '../actions/sendCallWithAgent'
+
+const allJsonArrayFields = ['tools', 'dynamic_data', 'pronunciation_guide']
 
 const actions = [
   {
     name: 'sendCall',
     action: sendCall,
     baseFields: { phoneNumber: '+12133734253', task: 'Some task' },
+    jsonArrayFields: allJsonArrayFields,
   },
   {
     name: 'sendCallWithPathway',
     action: sendCallWithPathway,
     baseFields: { phoneNumber: '+12133734253', pathwayId: 'pathwayId' },
+    jsonArrayFields: allJsonArrayFields,
+  },
+  {
+    name: 'sendCallWithAgent',
+    action: sendCallWithAgent,
+    baseFields: { phoneNumber: '+12133734253', agentId: 'agentId' },
+    // Bland rejects call-level tools on agent calls, so the action has no Tools field
+    jsonArrayFields: ['dynamic_data', 'pronunciation_guide'],
   },
 ]
-
-const jsonArrayFields = ['tools', 'dynamic_data', 'pronunciation_guide']
 
 // A cleared JSON field is saved as '' (or '[]' / '{}'); Bland rejects an empty `tools: []`.
 describe.each(actions)(
   'Bland - $name empty JSON array fields',
-  ({ action, baseFields }) => {
+  ({ action, baseFields, jsonArrayFields }) => {
     let sendCallSpy: jest.SpyInstance
     const { extensionAction, onComplete, onError, helpers, clearMocks } =
       TestHelpers.fromAction(action)
