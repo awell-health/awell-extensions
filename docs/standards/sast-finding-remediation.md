@@ -103,3 +103,17 @@ breaking the arguments onto their own lines. Both external-server actions needed
 Five workflows still set none at all and inherit the repository default; each needs a different
 scope (`auto-assign-ai-actions` needs issues/pull-requests write, `pre-release` pushes with
 `VERSION_BUMP_TOKEN`, the rest only check out). That is unfinished work, not an oversight.
+
+## Aikido sync
+
+Vanta reads Aikido, not this file. So every decision above that leaves a finding open on purpose is
+mirrored in Aikido, with a reason that points back here.
+
+- After each merge, the PR merge review routine applies this table: it ignores, or snoozes until the
+  date, each issue that is still open.
+- Removing a row un-applies it, so delete the row in the same change that overturns its decision.
+- Append rows; never reformat the table. The format is in the `sast-remediation` skill's register reference.
+
+| Aikido issue ids | Action | Register row | Reason |
+| --- | --- | --- | --- |
+| 180286530, 180286531 | ignore | § Suppressed in code: history-only `extensions/icd` | The whole `extensions/icd` tree was removed; history only. |
