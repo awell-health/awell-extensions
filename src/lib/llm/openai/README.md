@@ -12,11 +12,10 @@ The OpenAI Models module simplifies working with OpenAI's language models by pro
 
 ## Available Models
 
-Currently supported models:
-- `gpt-4` - Latest GPT-4 model for complex reasoning and generation tasks
-- `gpt-4-turbo` - Optimized GPT-4 variant balancing performance and speed
+Currently supported models (`OPENAI_MODELS` in `constants.ts`):
+- `GPT61Terra` → `gpt-6.1-terra` - a reasoning model, used by every AI action
 
-These models should be sufficient for most use cases. If additional models are needed, they can be easily added by expanding the model definitions in `constants.ts`. Note that when adding new models, always specify a model snapshot version (e.g. `gpt-4-0613`) rather than just the base model name to ensure consistent behavior over time.
+To add a model, add an alias to `OPENAI_MODELS` and its version to `MODEL_VERSIONS`. Use a dated snapshot (e.g. `gpt-5-mini-2025-08-07`) rather than the base model name when OpenAI publishes one, so behavior stays consistent over time.
 
 
 
@@ -31,12 +30,12 @@ API keys are resolved in the following priority order:
 
 ### Default Settings
 
-All models use these production-optimized defaults:
-- `temperature: 0` - Consistent, deterministic outputs
-- `maxRetries: 3` - Automatic retry on transient failures
-- `timeout: 10000ms` - 10 second timeout for responses
+Defaults come from `getDefaultConfig` in `constants.ts`:
+- `temperature: 1` - reasoning models reject any other value
+- `maxRetries: 3` - automatic retry on transient failures
+- `timeout: 60000ms` - 60 second timeout, since reasoning can be slow
 
-Additional configuration options available in `constants.ts`.
+An action can pass `modelConfigOverrides`, e.g. `{ reasoning: { effort: 'low' } }`. The model and API key cannot be overridden.
 
 ### Metadata & Tracing
 
