@@ -19,7 +19,7 @@ import { type CreateOpenAIModelConfig, type OpenAIModelConfig } from './types'
  *   settings,
  *   helpers,
  *   payload,
- *   modelType: OPENAI_MODELS.GPT5Mini,
+ *   modelType: OPENAI_MODELS.GPT61Terra,
  *   hideDataForTracing: true
  * })
  * ```
@@ -28,7 +28,7 @@ export const createOpenAIModel = async ({
   settings = {},
   helpers,
   payload,
-  modelType = OPENAI_MODELS.GPT5Mini,
+  modelType = OPENAI_MODELS.GPT61Terra,
   modelConfigOverrides,
   hideDataForTracing = false,
 }: CreateOpenAIModelConfig & {
@@ -42,9 +42,18 @@ export const createOpenAIModel = async ({
     )
   }
 
+  const config = { ...getDefaultConfig(modelType), ...modelConfigOverrides }
+  const reasoningEffort = config.reasoning?.effort
+
   const model = new ChatOpenAI({
-    ...getDefaultConfig(modelType),
-    ...modelConfigOverrides,
+    ...config,
+    // @langchain/openai 1.5.1 only sends reasoning_effort for models it
+    // recognises as reasoning models (o*, gpt-5*), so for gpt-6.x it would be
+    // dropped silently. Send it ourselves until we can upgrade, which needs
+    // openai@7 (see docs/standards/dependency-cve-upgrades.md).
+    ...(reasoningEffort != null && {
+      modelKwargs: { ...config.modelKwargs, reasoning_effort: reasoningEffort },
+    }),
     // model and apiKey are enforced last so per-action overrides cannot change them
     model: MODEL_VERSIONS[modelType],
     apiKey,

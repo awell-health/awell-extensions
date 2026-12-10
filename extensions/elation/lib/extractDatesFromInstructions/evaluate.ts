@@ -34,7 +34,7 @@ interface Outputs {
 // The SDK will automatically send the inputs from the dataset to your target function
 async function wrapper(inputs: Inputs): Promise<Outputs> {
   const model = new ChatOpenAI({
-    model: OPENAI_MODELS.GPT5Mini,
+    model: OPENAI_MODELS.GPT61Terra,
     apiKey: process.env.OPENAI_API_KEY,
   })
 

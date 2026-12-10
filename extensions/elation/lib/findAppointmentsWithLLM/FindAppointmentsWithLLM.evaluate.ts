@@ -143,7 +143,7 @@ const findAppointmentsWithLLMWrapper = async (
     settings: payload.settings,
     helpers,
     payload,
-    modelType: OPENAI_MODELS.GPT5Mini,
+    modelType: OPENAI_MODELS.GPT61Terra,
   })
 
   return await findAppointmentsWithLLM({

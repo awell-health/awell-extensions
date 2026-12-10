@@ -25,8 +25,8 @@ describe('createOpenAIModel', () => {
   it('applies the model defaults from getDefaultConfig', async () => {
     const { model } = await createOpenAIModel(buildArgs())
 
-    expect(model.model).toBe(MODEL_VERSIONS[OPENAI_MODELS.GPT5Mini])
-    // Raised from 30s to 60s to give gpt-5-mini reasoning latency headroom
+    expect(model.model).toBe(MODEL_VERSIONS[OPENAI_MODELS.GPT61Terra])
+    // Raised from 30s to 60s to give reasoning-model latency headroom
     expect(model.timeout).toBe(60000)
     // No reasoning override by default -> preserves the model's default quality
     expect(model.reasoning).toBeUndefined()
@@ -42,6 +42,26 @@ describe('createOpenAIModel', () => {
     expect(model.timeout).toBe(60000)
   })
 
+  it('sends a reasoning effort override to the API', async () => {
+    // @langchain/openai 1.5.1 only forwards reasoning_effort for models it
+    // recognises as reasoning models (o*, gpt-5*), which excludes gpt-6.x
+    const { model } = await createOpenAIModel(
+      buildArgs({ modelConfigOverrides: { reasoning: { effort: 'low' } } }),
+    )
+
+    expect(model.invocationParams({})).toMatchObject({
+      model: 'gpt-6.1-terra',
+      reasoning_effort: 'low',
+      temperature: 1,
+    })
+  })
+
+  it('sends no reasoning effort by default', async () => {
+    const { model } = await createOpenAIModel(buildArgs())
+
+    expect(model.invocationParams({})).not.toHaveProperty('reasoning_effort')
+  })
+
   it('does not allow overrides to change the enforced model or apiKey', async () => {
     const { model } = await createOpenAIModel(
       buildArgs({
@@ -54,7 +74,7 @@ describe('createOpenAIModel', () => {
       }),
     )
 
-    expect(model.model).toBe(MODEL_VERSIONS[OPENAI_MODELS.GPT5Mini])
+    expect(model.model).toBe(MODEL_VERSIONS[OPENAI_MODELS.GPT61Terra])
     expect(model.apiKey).toBe('settings-api-key')
     expect(model.reasoning).toEqual({ effort: 'low' })
   })

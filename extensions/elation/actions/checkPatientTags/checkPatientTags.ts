@@ -47,7 +47,7 @@ export const checkPatientTags: Action<
         settings: {}, // we use built-in API key for OpenAI
         helpers,
         payload,
-        modelType: OPENAI_MODELS.GPT5Mini,
+        modelType: OPENAI_MODELS.GPT61Terra,
       })
 
       // 4. Check tags against instruction
