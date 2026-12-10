@@ -14,7 +14,7 @@ describe.skip('generateMessageWithLLM with real OpenAI', () => {
       settings: {
         openAiApiKey: process.env.OPENAI_API_KEY,
       },
-      modelType: OPENAI_MODELS.GPT5Mini,
+      modelType: OPENAI_MODELS.GPT61Terra,
       helpers: {
         getOpenAIConfig: () => ({ apiKey: process.env.OPENAI_API_KEY ?? '' }),
       },

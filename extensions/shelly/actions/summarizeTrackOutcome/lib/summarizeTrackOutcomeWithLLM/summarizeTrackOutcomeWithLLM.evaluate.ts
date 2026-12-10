@@ -76,8 +76,8 @@ const fetchTestExamples = async (): Promise<Example[]> => {
 
 // Custom evaluator to check if a summary is provided
 // Actual evaluation will be run automatically in LangSmith by LLM as a judge
-// TODO: right now we are usign gpt4o as a judge as well - not problematic but not great either - same models tend to prefer each other styles
-// once o3 supported (issue with temperature resolved and reasoning type enabled) we should use o3 as a judge
+// TODO: the LangSmith judge should be a different model from the one under test
+// (OPENAI_MODELS in src/lib/llm/openai/constants.ts) - models tend to prefer their own style
 const summaryProvidedEvaluator = async ({
   outputs,
 }: EvaluatorInput): Promise<EvaluatorOutput> => {
@@ -133,7 +133,7 @@ const summarizeTrackOutcomeWithLLMWrapper = async (
     settings: payload.settings,
     helpers,
     payload,
-    modelType: OPENAI_MODELS.GPT5Mini,
+    modelType: OPENAI_MODELS.GPT61Terra,
   })
 
   const summary = await summarizeTrackOutcomeWithLLM({

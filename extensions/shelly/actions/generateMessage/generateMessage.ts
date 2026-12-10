@@ -44,7 +44,7 @@ export const generateMessage: Action<
         settings: {}, // we use built-in API key for OpenAI
         helpers,
         payload,
-        modelType: OPENAI_MODELS.GPT5Mini, // Using GPT-5 Mini for message generation
+        modelType: OPENAI_MODELS.GPT61Terra,
       })
 
       // 3. Generate message

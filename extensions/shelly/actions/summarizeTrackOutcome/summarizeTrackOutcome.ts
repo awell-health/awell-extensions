@@ -52,7 +52,7 @@ export const summarizeTrackOutcome: Action<
         settings: {}, // we use built-in API key for OpenAI
         helpers,
         payload,
-        modelType: OPENAI_MODELS.GPT5Mini,
+        modelType: OPENAI_MODELS.GPT61Terra,
         hideDataForTracing: false, // IMPORTANT: set to true if there is a use case that might include PHI
       })
 

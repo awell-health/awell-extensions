@@ -33,7 +33,7 @@ export const findAppointmentsWithAI: Action<
     try {
       // Initialize OpenAI model for natural language processing
       const { model, metadata, callbacks } = await createOpenAIModel({
-        modelType: OPENAI_MODELS.GPT5Mini,
+        modelType: OPENAI_MODELS.GPT61Terra,
         settings: {},
         helpers,
         payload,

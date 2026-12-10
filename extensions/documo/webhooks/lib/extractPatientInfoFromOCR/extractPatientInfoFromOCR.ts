@@ -1,5 +1,9 @@
 import { ChatOpenAI } from '@langchain/openai'
 import { createHash } from 'crypto'
+import {
+  MODEL_VERSIONS,
+  OPENAI_MODELS,
+} from '../../../../../src/lib/llm/openai/constants'
 import { parser, type PatientInfo } from './parser'
 import { systemPrompt } from './prompt'
 
@@ -48,7 +52,7 @@ export function generatePatientHash(
 /**
  * Extracts patient information from OCR text using an LLM.
  *
- * Uses GPT-4o-mini for cost-effective extraction with good accuracy.
+ * Uses the shared default OpenAI model (see src/lib/llm/openai/constants).
  * Includes retry logic for parsing failures.
  *
  * @param config - Configuration including API key and OCR text
@@ -61,9 +65,9 @@ export async function extractPatientInfoFromOCR(
 
   // Initialize the model
   const model = new ChatOpenAI({
-    model: 'gpt-5-mini-2025-08-07',
+    model: MODEL_VERSIONS[OPENAI_MODELS.GPT61Terra],
     apiKey,
-    temperature: 0, // Deterministic output for data extraction
+    // No temperature: reasoning models reject anything but the default (1)
     maxRetries: 5,
     timeout: 60000, // 60 second timeout for potentially long documents
   })

@@ -19,7 +19,7 @@ describe('generateMessageWithLLM', () => {
       settings: {
         openAiApiKey: 'test-key',
       },
-      modelType: OPENAI_MODELS.GPT5Mini,
+      modelType: OPENAI_MODELS.GPT61Terra,
       helpers: {
         getOpenAIConfig: () => ({ apiKey: 'test-key' }),
       },
