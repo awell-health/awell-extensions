@@ -5327,27 +5327,27 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["brace-expansion", [\
-      ["npm:1.1.21", {\
-        "packageLocation": "./.yarn/cache/brace-expansion-npm-1.1.21-0c6e278ea9-6c0ed34107.zip/node_modules/brace-expansion/",\
+      ["npm:1.1.22", {\
+        "packageLocation": "./.yarn/cache/brace-expansion-npm-1.1.22-ffb335406a-8d8705570e.zip/node_modules/brace-expansion/",\
         "packageDependencies": [\
-          ["brace-expansion", "npm:1.1.21"],\
+          ["brace-expansion", "npm:1.1.22"],\
           ["balanced-match", "npm:1.0.2"],\
           ["concat-map", "npm:0.0.1"]\
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:2.1.7", {\
-        "packageLocation": "./.yarn/cache/brace-expansion-npm-2.1.7-2aa930ff1e-4763be07b6.zip/node_modules/brace-expansion/",\
+      ["npm:2.1.8", {\
+        "packageLocation": "./.yarn/cache/brace-expansion-npm-2.1.8-e5bd7d7180-fdc4d9c759.zip/node_modules/brace-expansion/",\
         "packageDependencies": [\
-          ["brace-expansion", "npm:2.1.7"],\
+          ["brace-expansion", "npm:2.1.8"],\
           ["balanced-match", "npm:1.0.2"]\
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:5.0.12", {\
-        "packageLocation": "./.yarn/cache/brace-expansion-npm-5.0.12-5e9282f26b-65b550f183.zip/node_modules/brace-expansion/",\
+      ["npm:5.1.4", {\
+        "packageLocation": "./.yarn/cache/brace-expansion-npm-5.1.4-2271ac3131-798bab75e7.zip/node_modules/brace-expansion/",\
         "packageDependencies": [\
-          ["brace-expansion", "npm:5.0.12"],\
+          ["brace-expansion", "npm:5.1.4"],\
           ["balanced-match", "npm:4.0.4"]\
         ],\
         "linkType": "HARD"\
@@ -11936,7 +11936,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/minimatch-npm-10.2.6-fd0d1cf467-a5e43f7c57.zip/node_modules/minimatch/",\
         "packageDependencies": [\
           ["minimatch", "npm:10.2.6"],\
-          ["brace-expansion", "npm:5.0.12"]\
+          ["brace-expansion", "npm:5.1.4"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -11944,7 +11944,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/minimatch-npm-3.1.2-9405269906-e0b25b04cd.zip/node_modules/minimatch/",\
         "packageDependencies": [\
           ["minimatch", "npm:3.1.2"],\
-          ["brace-expansion", "npm:1.1.21"]\
+          ["brace-expansion", "npm:1.1.22"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -11952,7 +11952,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/minimatch-npm-4.2.3-8b85015af8-02bacb1874.zip/node_modules/minimatch/",\
         "packageDependencies": [\
           ["minimatch", "npm:4.2.3"],\
-          ["brace-expansion", "npm:1.1.21"]\
+          ["brace-expansion", "npm:1.1.22"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -11960,7 +11960,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/minimatch-npm-5.1.6-1e71429f4c-126b36485b.zip/node_modules/minimatch/",\
         "packageDependencies": [\
           ["minimatch", "npm:5.1.6"],\
-          ["brace-expansion", "npm:2.1.7"]\
+          ["brace-expansion", "npm:2.1.8"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -11968,7 +11968,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/minimatch-npm-8.0.4-bf57f0e98a-aef05598ee.zip/node_modules/minimatch/",\
         "packageDependencies": [\
           ["minimatch", "npm:8.0.4"],\
-          ["brace-expansion", "npm:2.1.7"]\
+          ["brace-expansion", "npm:2.1.8"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -11976,7 +11976,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/minimatch-npm-9.0.5-9aa93d97fa-dd6a8927b0.zip/node_modules/minimatch/",\
         "packageDependencies": [\
           ["minimatch", "npm:9.0.5"],\
-          ["brace-expansion", "npm:2.1.7"]\
+          ["brace-expansion", "npm:2.1.8"]\
         ],\
         "linkType": "HARD"\
       }]\
