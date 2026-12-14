@@ -36,13 +36,12 @@ export const summarizeFormsInStep: Action<
       } = SettingsValidationSchema.parse(payload.settings ?? {})
       const pathway = payload.pathway
 
-      // 2. Initialize OpenAI model with hideDataForTracing enabled
+      // 2. Initialize OpenAI model with metadata
       const { model, metadata, callbacks } = await createOpenAIModel({
         settings: {}, // we use built-in API key for OpenAI
         helpers,
         payload,
         modelType: OPENAI_MODELS.GPT61Terra,
-        hideDataForTracing: true, // Hide input and output data when tracing
       })
 
       // Fetch all forms in the current step

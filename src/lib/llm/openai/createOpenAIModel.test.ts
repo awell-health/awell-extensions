@@ -22,6 +22,12 @@ const buildArgs = (
 })
 
 describe('createOpenAIModel', () => {
+  it('attaches no tracer: the extension server traces every model call to Phoenix', async () => {
+    const { callbacks } = await createOpenAIModel(buildArgs())
+
+    expect(callbacks).toBeUndefined()
+  })
+
   it('applies the model defaults from getDefaultConfig', async () => {
     const { model } = await createOpenAIModel(buildArgs())
 

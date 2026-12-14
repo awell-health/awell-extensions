@@ -70,7 +70,6 @@ export const summarizeForm: Action<
       helpers,
       payload,
       modelType: OPENAI_MODELS.GPT61Terra,
-      hideDataForTracing: true, // Hide input and output data when tracing
       // Summarizing a form is a low-complexity task, so we cap reasoning effort
       // to keep reasoning latency well under the request timeout. Scoped to this
       // action so other extensions keep the model's default reasoning quality.
