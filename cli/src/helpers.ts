@@ -17,15 +17,12 @@ export const createHelpers = (): Helpers => ({
     }
     return { apiKey, temperature: 0, maxRetries: 3, timeout: 30000 }
   },
-  getLangSmithConfig: () => {
-    const apiKey = process.env.LANGSMITH_API_KEY ?? ''
-    return {
-      tracing: process.env.LANGSMITH_TRACING === 'true',
-      endpoint: process.env.LANGSMITH_ENDPOINT ?? '',
-      apiKey,
-      project: process.env.LANGSMITH_PROJECT ?? '',
-    }
-  },
+  getLangSmithConfig: () => ({
+    tracing: false,
+    endpoint: '',
+    apiKey: '',
+    project: '',
+  }),
   rateLimiter: () => ({
     limit: async () => ({
       success: true,

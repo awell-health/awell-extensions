@@ -94,7 +94,6 @@ const RAW_RUNTIME_STATE =
           ["jest-fetch-mock", "npm:3.2.0"],\
           ["jsdom", "virtual:049eed45d3849f67ed7f880735d5ee048a7d62bc90d33a158215f4adacd02cf17031abc4b91d07962efa1a0b45ace628d17384bb6f00b810e420e007c786efda#npm:26.1.0"],\
           ["jsonwebtoken", "npm:9.0.3"],\
-          ["langsmith", "virtual:6d1931a4340173b37cf492f77cb803dda2f92958adb6847175388be3c73eb24be6f6bfd25e0fc0b7ad8dba815a972ad5e9d1f18e67fb58466bb7c99205a9d42e#npm:0.9.0"],\
           ["libphonenumber-js", "npm:1.13.11"],\
           ["lint-staged", "npm:15.5.2"],\
           ["lodash", "npm:4.18.1"],\
@@ -448,7 +447,6 @@ const RAW_RUNTIME_STATE =
           ["jest-fetch-mock", "npm:3.2.0"],\
           ["jsdom", "virtual:049eed45d3849f67ed7f880735d5ee048a7d62bc90d33a158215f4adacd02cf17031abc4b91d07962efa1a0b45ace628d17384bb6f00b810e420e007c786efda#npm:26.1.0"],\
           ["jsonwebtoken", "npm:9.0.3"],\
-          ["langsmith", "virtual:6d1931a4340173b37cf492f77cb803dda2f92958adb6847175388be3c73eb24be6f6bfd25e0fc0b7ad8dba815a972ad5e9d1f18e67fb58466bb7c99205a9d42e#npm:0.9.0"],\
           ["libphonenumber-js", "npm:1.13.11"],\
           ["lint-staged", "npm:15.5.2"],\
           ["lodash", "npm:4.18.1"],\
@@ -11234,36 +11232,6 @@ const RAW_RUNTIME_STATE =
           ["@types/opentelemetry__sdk-trace-base", null],\
           ["@types/ws", null],\
           ["openai", null],\
-          ["p-queue", "npm:6.6.2"],\
-          ["ws", null]\
-        ],\
-        "packagePeers": [\
-          "@opentelemetry/api",\
-          "@opentelemetry/exporter-trace-otlp-proto",\
-          "@opentelemetry/sdk-trace-base",\
-          "@types/openai",\
-          "@types/opentelemetry__api",\
-          "@types/opentelemetry__exporter-trace-otlp-proto",\
-          "@types/opentelemetry__sdk-trace-base",\
-          "@types/ws",\
-          "openai",\
-          "ws"\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["virtual:6d1931a4340173b37cf492f77cb803dda2f92958adb6847175388be3c73eb24be6f6bfd25e0fc0b7ad8dba815a972ad5e9d1f18e67fb58466bb7c99205a9d42e#npm:0.9.0", {\
-        "packageLocation": "./.yarn/__virtual__/langsmith-virtual-0f385017b0/0/cache/langsmith-npm-0.9.0-115f5bcd44-711f16ff87.zip/node_modules/langsmith/",\
-        "packageDependencies": [\
-          ["langsmith", "virtual:6d1931a4340173b37cf492f77cb803dda2f92958adb6847175388be3c73eb24be6f6bfd25e0fc0b7ad8dba815a972ad5e9d1f18e67fb58466bb7c99205a9d42e#npm:0.9.0"],\
-          ["@opentelemetry/api", null],\
-          ["@opentelemetry/exporter-trace-otlp-proto", null],\
-          ["@opentelemetry/sdk-trace-base", null],\
-          ["@types/openai", null],\
-          ["@types/opentelemetry__api", null],\
-          ["@types/opentelemetry__exporter-trace-otlp-proto", null],\
-          ["@types/opentelemetry__sdk-trace-base", null],\
-          ["@types/ws", null],\
-          ["openai", "virtual:6d1931a4340173b37cf492f77cb803dda2f92958adb6847175388be3c73eb24be6f6bfd25e0fc0b7ad8dba815a972ad5e9d1f18e67fb58466bb7c99205a9d42e#npm:6.44.0"],\
           ["p-queue", "npm:6.6.2"],\
           ["ws", null]\
         ],\

@@ -12,7 +12,7 @@ import type { BaseCallbackHandler } from "@langchain/core/callbacks/base"
  * @param personalizationInput - Details for message customization
  * @param stakeholder - Target recipient (e.g., Patient, Clinician)
  * @param language - Message language
- * @param metadata - Tracking info for LangSmith
+ * @param metadata - Tracking info for tracing
  * @param callbacks - Optional callbacks for LangChain
  * @returns Generated subject and message
  */

@@ -53,7 +53,7 @@ export interface CreateOpenAIModelConfig {
 
 /**
  * Standard metadata structure for AI actions tracking
- * Used for LangSmith tracing and analytics
+ * Used for tracing and analytics
  */
 export interface AIActionMetadata {
   activity_id: string

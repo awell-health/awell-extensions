@@ -52,7 +52,7 @@ This enables:
 ### Privacy & Security 
 
 The extension server traces every model call, inputs and outputs included, to
-the Phoenix in the same region as the data. Nothing is sent to LangSmith.
+the Phoenix in the same region as the data.
 
 ### Error Handling
 
