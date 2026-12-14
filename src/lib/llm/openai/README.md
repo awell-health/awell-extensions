@@ -51,10 +51,8 @@ This enables:
 
 ### Privacy & Security 
 
-LangSmith tracing is enabled by default but can be configured:
-- Set `hideDataForTracing: true` to mask sensitive inputs/outputs
-- Metadata and usage metrics still collected
-- Helps balance monitoring needs with data privacy
+The extension server traces every model call, inputs and outputs included, to
+the Phoenix in the same region as the data. Nothing is sent to LangSmith.
 
 ### Error Handling
 
