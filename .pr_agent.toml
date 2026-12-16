@@ -23,10 +23,7 @@ pr_agent:walkthrough
 ## AI Evaluation (Required for AI Actions)
 To ensure reliability and performance of AI-powered actions intended for production, please provide the following evaluation details:
 
-### **LangSmith Experiment**
-- **Experiment Link**: [Paste the LangSmith experiment URL here]
-
-Or summarize the experiment details below:
+Summarize the experiment details below:
 
 ### **Dataset Overview**
 - **Number of examples:**  
