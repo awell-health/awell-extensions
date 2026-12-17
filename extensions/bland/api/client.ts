@@ -12,6 +12,8 @@ import {
   type CreateSmsConversationResponseType,
 } from './schema'
 
+const SECRET_HEADERS = ['Authorization', 'encrypted_key'] as const
+
 export class BlandApiClient {
   private readonly client: AxiosInstance
 
@@ -25,12 +27,19 @@ export class BlandApiClient {
     })
     // Bland explains a rejection in the response body; axios's default message drops it.
     this.client.interceptors.response.use(undefined, async (error) => {
-      // Errors get logged whole, request config included: keep the Twilio key out.
-      if (
-        axios.isAxiosError(error) &&
-        error.config?.headers?.encrypted_key !== undefined
-      ) {
-        error.config.headers.encrypted_key = '[REDACTED]'
+      // Errors get logged whole. Keep the API key and the Twilio key out:
+      // redact them in the request config and drop the raw request objects,
+      // whose header block carries both.
+      if (axios.isAxiosError(error)) {
+        for (const header of SECRET_HEADERS) {
+          if (error.config?.headers?.[header] !== undefined) {
+            error.config.headers[header] = '[REDACTED]'
+          }
+        }
+        error.request = undefined
+        if (error.response !== undefined) {
+          error.response.request = undefined
+        }
       }
       if (axios.isAxiosError(error) && error.response !== undefined) {
         const { status, data } = error.response

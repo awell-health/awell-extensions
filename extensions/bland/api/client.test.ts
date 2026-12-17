@@ -111,6 +111,35 @@ describe('BlandApiClient sendCall encrypted_key header', () => {
     expect(requests[1].headers.encrypted_key).toBeUndefined()
   })
 
+  test('keeps the API key and encrypted_key out of a failed request error', async () => {
+    const sdk = clientFailingWith((config) => {
+      // What Node's http adapter attaches: the raw request with its header block.
+      const request = {
+        _header: `POST /v1/calls HTTP/1.1\r\nAuthorization: key\r\nencrypted_key: enc-123\r\n`,
+      }
+      return new AxiosError(
+        'Request failed with status code 400',
+        'ERR_BAD_REQUEST',
+        config,
+        request,
+        { status: 400, statusText: '', headers: {}, config, data: {}, request },
+      )
+    })
+
+    const err = await sdk
+      .sendCall(input, { encryptedKey: 'enc-123' })
+      .catch((e) => e)
+
+    expect(err.config.headers.Authorization).toBe('[REDACTED]')
+    expect(err.request).toBeUndefined()
+    expect(err.response.request).toBeUndefined()
+    expect(err.response.status).toBe(400)
+    for (const secret of ['enc-123', 'Authorization: key']) {
+      expect(JSON.stringify(err.toJSON())).not.toContain(secret)
+      expect(JSON.stringify(err.config)).not.toContain(secret)
+    }
+  })
+
   test('redacts encrypted_key from the failed request config', async () => {
     const sdk = clientFailingWith(httpError(400, { status: 'error' }))
 
@@ -121,4 +150,22 @@ describe('BlandApiClient sendCall encrypted_key header', () => {
     expect(err.config.headers.encrypted_key).toBe('[REDACTED]')
     expect(JSON.stringify(err.toJSON())).not.toContain('enc-123')
   })
+})
+
+test('redacting a failed request does not change the key sent on the next one', async () => {
+  const sent: Array<string | undefined> = []
+  let fail = true
+  const sdk = clientRespondingWith(async (config) => {
+    sent.push(config.headers.Authorization as string | undefined)
+    if (fail) {
+      fail = false
+      throw httpError(400, {})(config)
+    }
+    return { status: 200, statusText: 'OK', headers: {}, config, data: {} }
+  })
+
+  await sdk.getCallDetails({ call_id: 'a' }).catch(() => undefined)
+  await sdk.getCallDetails({ call_id: 'b' })
+
+  expect(sent).toEqual(['key', 'key'])
 })
