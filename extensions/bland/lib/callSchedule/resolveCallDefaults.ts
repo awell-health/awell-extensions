@@ -1,6 +1,6 @@
 import { isEmpty } from 'lodash'
 import { z } from 'zod'
-import { assertValidTimeZone } from './zonedTime'
+import { canonicalTimeZone } from './zonedTime'
 
 /** Bland's own default when a call has no timezone. */
 export const DEFAULT_BLAND_TIMEZONE = 'America/Los_Angeles'
@@ -19,28 +19,38 @@ const parseDispatchHoursSetting = (
   }
 }
 
+const nonEmptyString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+
 /**
- * Field over setting over default, for the call's timezone and dispatch hours.
- * Empty field values count as unset.
+ * Field, then "Other data", then setting, then default, for the call's
+ * timezone and dispatch hours. Empty values count as unset. The timezone is
+ * returned in ICU's canonical form.
  */
 export const resolveCallDefaults = ({
   fieldTimezone,
   fieldDispatchHours,
+  otherData,
   settings,
 }: {
   fieldTimezone?: string
   fieldDispatchHours?: Record<string, unknown>
+  otherData?: Record<string, unknown>
   settings: { defaultTimezone?: string; defaultDispatchHours?: string }
 }): { timeZone: string; dispatchHours?: Record<string, string> } => {
-  const timeZone =
-    [fieldTimezone, settings.defaultTimezone]
-      .map((tz) => tz?.trim())
-      .find((tz) => tz !== undefined && tz !== '') ?? DEFAULT_BLAND_TIMEZONE
-  assertValidTimeZone(timeZone)
+  const timeZone = canonicalTimeZone(
+    [fieldTimezone, otherData?.timezone, settings.defaultTimezone]
+      .map(nonEmptyString)
+      .find((tz) => tz !== undefined) ?? DEFAULT_BLAND_TIMEZONE,
+  )
+
+  const fieldOrOtherData = [fieldDispatchHours, otherData?.dispatch_hours].find(
+    (value) => value !== undefined && value !== null && !isEmpty(value),
+  )
 
   let dispatchHours: Record<string, string> | undefined
-  if (fieldDispatchHours !== undefined && !isEmpty(fieldDispatchHours)) {
-    dispatchHours = DispatchHoursSchema.parse(fieldDispatchHours)
+  if (fieldOrOtherData !== undefined) {
+    dispatchHours = DispatchHoursSchema.parse(fieldOrOtherData)
   } else if (
     settings.defaultDispatchHours !== undefined &&
     settings.defaultDispatchHours.trim() !== ''

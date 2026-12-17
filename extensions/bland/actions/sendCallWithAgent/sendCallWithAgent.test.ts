@@ -13,6 +13,13 @@ describe('Bland - Send call with agent', () => {
       expect(action.supports_automated_retries).toBeUndefined()
     })
 
+    it('describes how the timezone is chosen, not US auto-detection', () => {
+      const description = fields.timezone.description ?? ''
+      expect(description).not.toMatch(/automatically/i)
+      expect(description).toMatch(/Default timezone/)
+      expect(description).toMatch(/America\/Los_Angeles/)
+    })
+
     it('requires a 24-hour callTime', () => {
       expect(fields.callTime.required).toBe(true)
       const base = { phoneNumber: '+12133734253', agentId: AGENT_ID }
@@ -388,6 +395,60 @@ describe('Bland - Send call with agent', () => {
       expect(JSON.stringify((helpers.log as jest.Mock).mock.calls)).not.toContain(
         'legacy-1',
       )
+    })
+
+    it.each(['America/Indiana/Indianapolis', 'Asia/Kolkata', 'Etc/UTC'])(
+      'accepts the IANA name %s, which ICU maps to a legacy name',
+      async (timezone) => {
+        await run({ agentId: AGENT_ID, timezone })
+
+        expect(onError).not.toHaveBeenCalled()
+        expect(sendCallSpy.mock.calls[0][0].timezone).toBe(
+          new Intl.DateTimeFormat('en-US', { timeZone: timezone })
+            .resolvedOptions().timeZone,
+        )
+      },
+    )
+
+    it('uses a timezone from otherData when the field is empty', async () => {
+      await run(
+        {
+          agentId: AGENT_ID,
+          otherData: JSON.stringify({ timezone: 'America/New_York' }),
+        },
+        { defaultTimezone: 'America/Chicago' },
+      )
+
+      const body = sendCallSpy.mock.calls[0][0]
+      expect(body.timezone).toBe('America/New_York')
+      expect(body.start_time).toBe('2026-01-26 11:00:00 -05:00')
+    })
+
+    it('uses dispatch_hours from otherData over the setting', async () => {
+      await run(
+        {
+          agentId: AGENT_ID,
+          otherData: JSON.stringify({
+            dispatch_hours: { start: '10:00', end: '14:00' },
+          }),
+        },
+        { defaultDispatchHours: '{"start":"09:00","end":"17:00"}' },
+      )
+
+      expect(sendCallSpy.mock.calls[0][0].dispatch_hours).toEqual({
+        start: '10:00',
+        end: '14:00',
+      })
+    })
+
+    it('uses the timezone field over otherData', async () => {
+      await run({
+        agentId: AGENT_ID,
+        timezone: 'America/Chicago',
+        otherData: JSON.stringify({ timezone: 'America/New_York' }),
+      })
+
+      expect(sendCallSpy.mock.calls[0][0].timezone).toBe('America/Chicago')
     })
 
     it('does not send callTime or bufferMinutes to Bland', async () => {

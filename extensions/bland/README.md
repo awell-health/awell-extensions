@@ -91,7 +91,7 @@ This action has no **Tools** field, because Bland rejects call-level tools on ag
 
 Every call is scheduled for a set local time:
 
-- **Call time** (required): time of day, 24-hour `HH:MM`, in the call's timezone (the **Timezone** field, else the **Default timezone** setting, else `America/Los_Angeles`).
+- **Call time** (required): time of day, 24-hour `HH:MM`, in the call's timezone: the **Timezone** field, else a `timezone` in **Other data**, else the **Default timezone** setting, else `America/Los_Angeles`. The timezone is not detected from the phone number. Dispatch hours follow the same order (field, **Other data**, setting).
 - **Buffer (minutes)** (optional, 5 to 1440, default 10): the minimum lead time for a same-day call.
 
 If today is a workday and the action runs before the call time minus the buffer, the call goes out today at the call time. Otherwise it goes out at the call time on the next workday. Weekends, observed US federal holidays and Christmas Eve are not workdays. For example, with call time `11:00` and a 60-minute buffer, an action that runs at 09:59 calls today at 11:00, and one that runs at 10:00 calls on the next workday at 11:00.

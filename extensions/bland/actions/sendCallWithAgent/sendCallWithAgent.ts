@@ -70,6 +70,7 @@ export const sendCallWithAgent: Action<
       const { timeZone, dispatchHours } = resolveCallDefaults({
         fieldTimezone,
         fieldDispatchHours,
+        otherData,
         settings,
       })
       const { startTime, blandStartTime } = scheduleCall(new Date(), {

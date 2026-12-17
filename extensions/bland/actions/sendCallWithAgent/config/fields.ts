@@ -57,6 +57,12 @@ export const fields = {
     required: false,
   },
   ...sharedFields,
+  // Same key, so it keeps its place in the shared field order.
+  timezone: {
+    ...sharedFields.timezone,
+    description:
+      'IANA timezone for the call, e.g. "America/Chicago". Sets the clock the Call time is read on and is sent to Bland. When empty: a "timezone" in Other data, else the "Default timezone" extension setting, else America/Los_Angeles (Bland\'s default). Not detected from the phone number.',
+  },
 } satisfies Record<string, Field>
 
 export const FieldsValidationSchema = PathwayFieldsValidationSchema.omit({

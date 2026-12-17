@@ -47,7 +47,10 @@ export const redactEncryptedKey = (
         ? fields
         : { ...fields, otherData: JSON.stringify(redacted) }
     } catch {
-      return fields
+      // Unparseable, so the key can't be cut out on its own: drop it all.
+      return otherData.includes(ENCRYPTED_KEY)
+        ? { ...fields, otherData: `${REDACTED}: unparseable` }
+        : fields
     }
   }
   const redacted = redactObject(otherData)

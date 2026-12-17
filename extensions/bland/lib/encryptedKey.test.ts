@@ -64,6 +64,13 @@ describe('redactEncryptedKey', () => {
     })
   })
 
+  it('redacts the whole otherData when it is not valid JSON but mentions encrypted_key', () => {
+    const redacted = redactEncryptedKey({
+      otherData: '{"encrypted_key":"legacy-1",}',
+    })
+    expect(JSON.stringify(redacted)).not.toContain('legacy-1')
+  })
+
   it('leaves fields without encrypted_key untouched and does not mutate input', () => {
     const fields = { otherData: { encrypted_key: 'legacy-1' }, a: 1 }
     expect(redactEncryptedKey({ a: 1, otherData: 'not json' })).toEqual({

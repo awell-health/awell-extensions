@@ -115,9 +115,17 @@ export const formatBlandStartTime = (instant: Date, timeZone: string): string =>
 }
 
 export const assertValidTimeZone = (timeZone: string): void => {
+  canonicalTimeZone(timeZone)
+}
+
+/**
+ * The name ICU uses for `timeZone`, e.g. `America/Indiana/Indianapolis` →
+ * `America/Indianapolis`. The Bland request schema only accepts that form.
+ */
+export const canonicalTimeZone = (timeZone: string): string => {
   try {
-    // eslint-disable-next-line no-new
-    new Intl.DateTimeFormat('en-US', { timeZone })
+    return new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions()
+      .timeZone
   } catch {
     throw new Error(`Invalid timezone: ${timeZone}`)
   }
