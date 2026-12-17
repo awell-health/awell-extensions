@@ -25,6 +25,13 @@ export class BlandApiClient {
     })
     // Bland explains a rejection in the response body; axios's default message drops it.
     this.client.interceptors.response.use(undefined, async (error) => {
+      // Errors get logged whole, request config included: keep the Twilio key out.
+      if (
+        axios.isAxiosError(error) &&
+        error.config?.headers?.encrypted_key !== undefined
+      ) {
+        error.config.headers.encrypted_key = '[REDACTED]'
+      }
       if (axios.isAxiosError(error) && error.response !== undefined) {
         const { status, data } = error.response
         const body = typeof data === 'string' ? data : JSON.stringify(data)
@@ -35,12 +42,21 @@ export class BlandApiClient {
     })
   }
 
+  /**
+   * @param options.encryptedKey Bland's key for a bring-your-own Twilio
+   * account. Sent only as the `encrypted_key` header, never in the body.
+   */
   async sendCall(
-    input: SendCallInputType
+    input: SendCallInputType,
+    options: { encryptedKey?: string } = {},
   ): Promise<AxiosResponse<SendCallResponseType>> {
+    const { encryptedKey } = options
     const response = await this.client.post<SendCallResponseType>(
       `/calls`,
-      input
+      input,
+      encryptedKey !== undefined && encryptedKey !== ''
+        ? { headers: { encrypted_key: encryptedKey } }
+        : undefined,
     )
 
     return response

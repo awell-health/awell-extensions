@@ -1,0 +1,55 @@
+import { omit } from 'lodash'
+
+const ENCRYPTED_KEY = 'encrypted_key'
+const REDACTED = '[REDACTED]'
+
+const nonEmpty = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() !== '' ? value : undefined
+
+/**
+ * The Twilio encryption key for a call: the `twilioEncryptionKey` setting,
+ * else the `encrypted_key` builders used to put in "Other data". Returns
+ * `otherData` without `encrypted_key`, so the key never reaches the body.
+ */
+export const resolveEncryptedKey = ({
+  setting,
+  otherData,
+}: {
+  setting?: string
+  otherData?: Record<string, unknown>
+}): { encryptedKey?: string; otherData?: Record<string, unknown> } => ({
+  encryptedKey: nonEmpty(setting) ?? nonEmpty(otherData?.[ENCRYPTED_KEY]),
+  otherData:
+    otherData === undefined ? undefined : omit(otherData, ENCRYPTED_KEY),
+})
+
+const redactObject = (value: unknown): unknown =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  ENCRYPTED_KEY in value
+    ? { ...value, [ENCRYPTED_KEY]: REDACTED }
+    : value
+
+/**
+ * A copy of the raw action fields, safe to log: `otherData.encrypted_key`
+ * is redacted whether `otherData` arrives as an object or a JSON string.
+ */
+export const redactEncryptedKey = (
+  fields: Record<string, unknown>,
+): Record<string, unknown> => {
+  const { otherData } = fields
+  if (typeof otherData === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(otherData)
+      const redacted = redactObject(parsed)
+      return redacted === parsed
+        ? fields
+        : { ...fields, otherData: JSON.stringify(redacted) }
+    } catch {
+      return fields
+    }
+  }
+  const redacted = redactObject(otherData)
+  return redacted === otherData ? fields : { ...fields, otherData: redacted }
+}
