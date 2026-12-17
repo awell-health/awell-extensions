@@ -331,7 +331,7 @@ describe('Bland - Send call with pathway', () => {
         attempt: 1,
       })
 
-      expect(sendCallSpy).toHaveBeenCalledWith(
+      expect(sendCallSpy.mock.calls[0][0]).toEqual(
         expect.objectContaining({
           phone_number: fields.phoneNumber,
           request_data: JSON.parse(fields.requestData),
@@ -387,7 +387,7 @@ describe('Bland - Send call with pathway', () => {
       })
 
       expect(sendCallSpy).toHaveBeenCalled()
-      expect(sendCallSpy).toHaveBeenCalledWith(
+      expect(sendCallSpy.mock.calls[0][0]).toEqual(
         expect.objectContaining({
           webhook: 'https://webhook.site/1234567890?activity_id=activity-id',
         }),
@@ -420,7 +420,7 @@ describe('Bland - Send call with pathway', () => {
         attempt: 1,
       })
 
-      expect(sendCallSpy).toHaveBeenCalledWith(
+      expect(sendCallSpy.mock.calls[0][0]).toEqual(
         expect.objectContaining({ webhook: 'https://example.com/otherdata' }),
       )
       expect(onComplete).toHaveBeenCalled()
@@ -453,11 +453,83 @@ describe('Bland - Send call with pathway', () => {
       })
 
       // otherData.webhook should override fields.webhook
-      expect(sendCallSpy).toHaveBeenCalledWith(
+      expect(sendCallSpy.mock.calls[0][0]).toEqual(
         expect.objectContaining({ webhook: 'https://webhook.site/otherdata' }),
       )
       // Not async completion => onComplete should be called
       expect(onComplete).toHaveBeenCalled()
+    })
+  })
+
+  describe('Twilio encryption key', () => {
+    const run = async (
+      extraFields: Record<string, unknown>,
+      extraSettings: Record<string, unknown> = {},
+    ): Promise<void> => {
+      await extensionAction.onEvent({
+        payload: {
+          fields: {
+            phoneNumber: '+12133734253',
+            pathwayId: 'pathway-id',
+            ...extraFields,
+          },
+          patient: { id: 'patient-id' },
+          pathway: {
+            id: 'pathway-id',
+            definition_id: 'pathway-definition-id',
+            tenant_id: '123',
+          },
+          activity: { id: 'activity-id' },
+          settings: { apiKey: 'api-key', ...extraSettings },
+        } as any,
+        onComplete,
+        onError,
+        helpers,
+        attempt: 1,
+      })
+    }
+
+    const legacyOtherData = JSON.stringify({
+      encrypted_key: 'legacy-1',
+      foo: 'bar',
+    })
+
+    test('sends twilioEncryptionKey as the encrypted_key header', async () => {
+      await run({}, { twilioEncryptionKey: 'enc-123' })
+
+      expect(onError).not.toHaveBeenCalled()
+      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'enc-123' })
+      expect(JSON.stringify(sendCallSpy.mock.calls[0][0])).not.toContain(
+        'enc-123',
+      )
+    })
+
+    test('moves otherData.encrypted_key to the header and out of the logs', async () => {
+      await run({ otherData: legacyOtherData })
+
+      const body = sendCallSpy.mock.calls[0][0]
+      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'legacy-1' })
+      expect(body.foo).toBe('bar')
+      expect(body).not.toHaveProperty('encrypted_key')
+      expect(
+        JSON.stringify((helpers.log as jest.Mock).mock.calls),
+      ).not.toContain('legacy-1')
+    })
+
+    test('uses the setting over otherData.encrypted_key', async () => {
+      await run(
+        { otherData: legacyOtherData },
+        { twilioEncryptionKey: 'enc-123' },
+      )
+
+      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'enc-123' })
+      expect(sendCallSpy.mock.calls[0][0]).not.toHaveProperty('encrypted_key')
+    })
+
+    test('sends no header when neither is set', async () => {
+      await run({})
+
+      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: undefined })
     })
   })
 })

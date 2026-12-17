@@ -20,7 +20,7 @@ Optional defaults for **Send call with agent**, each overridden by the action's 
 - **Default timezone**: an IANA name such as `America/Chicago`. Used to schedule the call time and sent to Bland as `timezone`. When neither the setting nor the field is set, `America/Los_Angeles` (Bland's default) is used.
 - **Default dispatch hours**: a JSON object sent to Bland as `dispatch_hours`, e.g. `{"start":"09:00","end":"17:00"}`.
 
-**Twilio encryption key** (optional, hidden): for calls from your own Twilio numbers, the encrypted key Bland gives you for your Twilio account. It is sent only as the `encrypted_key` request header, never in the request body or the action's logs.
+**Twilio encryption key** (optional, hidden): for calls from your own Twilio numbers, the encrypted key Bland gives you for your Twilio account. **Send call with agent** and **Send call with pathway** send it only as the `encrypted_key` request header, never in the request body or the action's logs. An `encrypted_key` put in **Other data**, as was needed before this setting existed, still works: the setting takes precedence, and either way the key is moved to the header, removed from the body and redacted in logs. Move it to the setting and out of **Other data**, because the care flow definition still stores it in plain text.
 
 ## Actions
 
