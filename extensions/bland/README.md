@@ -15,6 +15,13 @@ Optionally, add the **Webhook signing secret** to have Awell verify that webhook
 
 The signature proves who sent a webhook, not when: Bland's documentation describes no timestamp, so a captured request could be sent again. See [Bland's webhook signing guide](https://docs.bland.ai/tutorials/webhook-signing).
 
+Optional defaults for **Send call with agent**, each overridden by the action's own field when it is filled in:
+
+- **Default timezone**: an IANA name such as `America/Chicago`. Used to schedule the call time and sent to Bland as `timezone`. When neither the setting nor the field is set, `America/Los_Angeles` (Bland's default) is used.
+- **Default dispatch hours**: a JSON object sent to Bland as `dispatch_hours`, e.g. `{"start":"09:00","end":"17:00"}`.
+
+**Twilio encryption key** (optional, hidden): for calls from your own Twilio numbers, the encrypted key Bland gives you for your Twilio account. It is sent only as the `encrypted_key` request header, never in the request body or the action's logs.
+
 ## Actions
 
 ### Send call (with Pathway)
@@ -79,6 +86,19 @@ Initiates an AI phone call run by a [Bland Agent](https://docs.bland.ai/api-v1/p
 The agent's own settings act as defaults. Fill in a field such as **Voice** or **Max duration** only to override the agent's setting. **Request data** and **Metadata** work as in the pathway action, but Bland treats an explicit `request_data` or `metadata` object as a replacement for the agent's default object, not a merge. The action always sends `metadata`, because it carries the Awell patient, care flow and activity IDs the webhooks need, so if the agent has default metadata, the action's metadata replaces it.
 
 This action has no **Tools** field, because Bland rejects call-level tools on agent calls, and no **Analysis preset** field, because Bland ignores it on agent calls.
+
+#### Scheduling
+
+Every call is scheduled for a set local time:
+
+- **Call time** (required): time of day, 24-hour `HH:MM`, in the call's timezone (the **Timezone** field, else the **Default timezone** setting, else `America/Los_Angeles`).
+- **Buffer (minutes)** (optional, 5 to 1440, default 10): the minimum lead time for a same-day call.
+
+If today is a workday and the action runs before the call time minus the buffer, the call goes out today at the call time. Otherwise it goes out at the call time on the next workday. Weekends, observed US federal holidays and Christmas Eve are not workdays. For example, with call time `11:00` and a 60-minute buffer, an action that runs at 09:59 calls today at 11:00, and one that runs at 10:00 calls on the next workday at 11:00.
+
+A call time that doesn't exist on a daylight-saving change day (for example `02:30` when clocks spring forward) moves forward by the gap (`03:30`). A call time that happens twice (when clocks fall back) uses the first one. The action sends Bland a `start_time` with an explicit offset and records it in the **scheduled_time** data point (ISO 8601, UTC).
+
+This action does not offer automated retries: Bland has no way to deduplicate a request, so a retry after Bland accepted the call would call the patient twice.
 
 ### Get call details
 

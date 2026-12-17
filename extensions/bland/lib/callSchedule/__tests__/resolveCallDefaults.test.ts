@@ -81,6 +81,16 @@ describe('Bland settings', () => {
     expect(settings.defaultDispatchHours.obfuscated).toBe(false)
   })
 
+  it('keeps the new settings when validating', () => {
+    const values = {
+      apiKey: 'k',
+      defaultTimezone: 'America/Chicago',
+      defaultDispatchHours: '{"start":"09:00","end":"17:00"}',
+      twilioEncryptionKey: 'enc-123',
+    }
+    expect(SettingsValidationSchema.parse(values)).toEqual(values)
+  })
+
   it('validates without the new settings', () => {
     expect(SettingsValidationSchema.parse({ apiKey: 'k' })).toEqual({
       apiKey: 'k',
