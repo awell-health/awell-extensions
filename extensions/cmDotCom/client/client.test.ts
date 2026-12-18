@@ -84,4 +84,37 @@ describe('CmClient.sendSms', () => {
 
     await expect(send()).rejects.toThrow('Request failed with status code 400')
   })
+
+  /**
+   * cm.com authenticates from the request body, and axios hands that body back
+   * on the error as `config.data`. `sendSms` logs the whole error, so without
+   * this the product token is written to the logs on every gateway failure.
+   */
+  test('does not leave the product token on a rejected request', async () => {
+    // axios points `response.config` at the very same object as `config`.
+    const config = {
+      data: JSON.stringify({
+        messages: { authentication: { productToken: 'product-token' } },
+      }),
+    }
+    const rejection = Object.assign(
+      new Error('Request failed with status code 400'),
+      {
+        config,
+        response: {
+          status: 400,
+          data: { details: 'No account found' },
+          config,
+        },
+      },
+    )
+    postMock.mockRejectedValue(rejection)
+
+    const thrown = await send().catch((err) => err)
+
+    expect(JSON.stringify(thrown.config)).not.toContain('product-token')
+    expect(thrown.response.config.data).toBeUndefined()
+    // the gateway's own response must survive, so the error stays reportable
+    expect(thrown.response.data.details).toBe('No account found')
+  })
 })

@@ -40,6 +40,19 @@ describe('isSmsError', () => {
     expect(isSmsError(cmError({ some: 'other error' }))).toBe(false)
   })
 
+  /**
+   * `Number(null)` is 0, which is cm.com's success code. Coercing blindly would
+   * relabel an unrelated gateway error as a cm.com failure reading "(0) ...".
+   */
+  test.each([null, '', [], true])(
+    'does not match a body whose errorCode is %p',
+    (errorCode) => {
+      expect(
+        isSmsError(cmError({ details: 'Gateway timeout', errorCode })),
+      ).toBe(false)
+    },
+  )
+
   test('tolerates an errorCode sent as a string', () => {
     expect(
       isSmsError(
@@ -110,6 +123,43 @@ describe('smsErrorToActivityEvent', () => {
         error: { category: 'SERVER_ERROR', message: '(101) No account found' },
       }),
     ])
+  })
+
+  /**
+   * cm.com's per-recipient entries do not always carry a code or a description.
+   * Reporting those verbatim produced "(undefined) undefined" on the activity.
+   */
+  test('falls back to the top-level error when `messages` carries no detail', () => {
+    const error = cmError({
+      details: 'No account found for the given authentication/credentials',
+      errorCode: 101,
+      messages: [{ to: '+32470000000', status: 'Rejected', parts: 0 }],
+    })
+
+    expect(smsErrorToActivityEvent(error)).toEqual([
+      expect.objectContaining({
+        error: {
+          category: 'SERVER_ERROR',
+          message:
+            '(101) No account found for the given authentication/credentials',
+        },
+      }),
+    ])
+  })
+
+  test('keeps the entries that do carry detail', () => {
+    const error = cmError({
+      details: 'Created 1 message(s)',
+      errorCode: 0,
+      messages: [
+        { messageDetails: 'Invalid recipient', messageErrorCode: 201 },
+        { to: '+32470000000', status: 'Accepted' },
+      ],
+    })
+
+    expect(
+      smsErrorToActivityEvent(error).map((event) => event.error?.message),
+    ).toEqual(['(201) Invalid recipient'])
   })
 
   test('reports the legacy `data` shape the same way', () => {

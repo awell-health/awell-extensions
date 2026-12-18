@@ -6,14 +6,20 @@ import { type MessageResponse, type MessageResponseBody } from './types'
 
 const MessageResponseBodySchema = z.object({
   details: z.string(),
-  // Coerced, so a cm.com response that quotes the code still reports the real
-  // failure instead of degrading to a generic server error.
-  errorCode: z.coerce.number(),
   /**
-   * Only `details` and `errorCode` decide whether this is a cm.com failure.
-   * `messages` adds per-recipient detail when it is there, so an unexpected
-   * shape falls back to the top-level error rather than losing it altogether.
+   * A quoted code still reports the real failure, but anything that is not a
+   * number stays unmatched: `Number(null)` and `Number('')` are 0, which is
+   * cm.com's *success* code, so coercing blindly would relabel an unrelated
+   * proxy error as a successful-looking cm.com one.
    */
+  errorCode: z.union([
+    z.number(),
+    z
+      .string()
+      .regex(/^-?\d+$/)
+      .transform(Number),
+  ]),
+  /** Only `details` and `errorCode` decide whether this is a cm.com failure. */
   messages: z
     .array(
       z.object({
@@ -64,12 +70,20 @@ export const smsErrorToActivityEvent = (error: SmsError): ActivityEvent[] => {
 
   if (isNil(body)) return []
 
-  if (!isNil(body.messages) && body.messages.length > 0) {
-    return body.messages.map((errorItem) =>
+  /**
+   * cm.com leaves these null on some responses, and the per-recipient entries
+   * carry no detail at all on others. Reporting those verbatim produced an
+   * activity error reading "(undefined) undefined", so only entries that say
+   * something are used; otherwise the top-level error is the better message.
+   */
+  const reportable = (body.messages ?? []).filter(
+    (item) => !isNil(item.messageErrorCode) || !isNil(item.messageDetails),
+  )
+
+  if (reportable.length > 0) {
+    return reportable.map((item) =>
       toActivityEvent(
-        // cm.com leaves these null on some responses; String keeps the message
-        // formatting identical to what this extension has always produced.
-        `(${String(errorItem.messageErrorCode)}) ${String(errorItem.messageDetails)}`,
+        `(${String(item.messageErrorCode)}) ${String(item.messageDetails)}`,
       ),
     )
   }

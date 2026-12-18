@@ -1,4 +1,5 @@
-import axios from 'axios'
+import axios, { type AxiosError } from 'axios'
+import { isNil } from 'lodash'
 import {
   type MessageRequest,
   type MessageResponse,
@@ -22,6 +23,27 @@ export class CmClient {
   }
 
   readonly sendSms = async ({
+    from,
+    to,
+    message,
+    reference,
+  }: MessageRequest): Promise<MessageResponse> => {
+    try {
+      return await this._post({ from, to, message, reference })
+    } catch (err) {
+      /**
+       * cm.com authenticates from the request body, and axios hands the
+       * serialized body back on the error as `config.data`. The action logs the
+       * whole error, so leaving it there writes the product token to the logs.
+       * `response.config` is the same object, so clearing it once covers both.
+       */
+      const config = (err as AxiosError).config
+      if (!isNil(config?.data)) config.data = undefined
+      throw err
+    }
+  }
+
+  private readonly _post = async ({
     from,
     to,
     message,
