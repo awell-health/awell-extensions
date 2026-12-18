@@ -9,6 +9,10 @@ const AGENT_ID = '8f9b6f0e-6c1d-4c3e-9c43-2f1f0d6b7a11'
 
 describe('Bland - Send call with agent', () => {
   describe('Action fields', () => {
+    it('has no async completion field', () => {
+      expect(fields).not.toHaveProperty('completeExtensionActivityAsync')
+    })
+
     it('does not opt in to automated retries', () => {
       expect(action.supports_automated_retries).toBeUndefined()
     })
@@ -239,20 +243,25 @@ describe('Bland - Send call with agent', () => {
       )
     })
 
-    it('leaves completion to the webhook when completing async', async () => {
+    it('completes immediately even when completeExtensionActivityAsync is passed', async () => {
       await run({
         agentId: AGENT_ID,
         webhook: 'https://webhook.site/1234',
         completeExtensionActivityAsync: true,
       })
 
-      expect(sendCallSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          webhook: 'https://webhook.site/1234?activity_id=activity-id',
-        }),
-        { encryptedKey: undefined },
+      expect(onComplete).toHaveBeenCalled()
+      expect(sendCallSpy.mock.calls[0][0]).not.toHaveProperty(
+        'completeExtensionActivityAsync',
       )
-      expect(onComplete).not.toHaveBeenCalled()
+    })
+
+    it('sends the webhook as entered, without an activity_id', async () => {
+      await run({ agentId: AGENT_ID, webhook: 'https://webhook.site/1234' })
+
+      expect(sendCallSpy.mock.calls[0][0].webhook).toBe(
+        'https://webhook.site/1234',
+      )
     })
 
     it('errors without calling Bland when otherData adds a pathway_id', async () => {

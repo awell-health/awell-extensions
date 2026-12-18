@@ -44,16 +44,6 @@ export const sendCallWithAgent: Action<
         },
       )
 
-      const getWebhookUrl = (): string | undefined => {
-        if (
-          allFields.completeExtensionActivityAsync &&
-          allFields.webhook !== undefined
-        ) {
-          return `${allFields.webhook}?activity_id=${payload.activity.id}`
-        }
-        return undefined
-      }
-
       const {
         otherData: rawOtherData,
         callTime,
@@ -81,7 +71,6 @@ export const sendCallWithAgent: Action<
 
       const sendCallInput = SendCallInputSchema.parse({
         ...fields,
-        webhook: getWebhookUrl(),
         ...otherData, // there was a 'webhook' field in this otherData object
         start_time: blandStartTime,
         timezone: timeZone,
@@ -108,14 +97,6 @@ export const sendCallWithAgent: Action<
         console.error(JSON.stringify(err))
       }
       const { data } = await blandSdk.sendCall(sendCallInput, { encryptedKey })
-
-      /**
-       * If a webhook is provided, we don't need to complete the action
-       * as the webhook will handle the completion
-       */
-      if (allFields.completeExtensionActivityAsync) {
-        return
-      }
 
       await onComplete({
         data_points: {

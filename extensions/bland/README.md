@@ -98,6 +98,8 @@ If today is a workday and the action runs before the call time minus the buffer,
 
 A call time that doesn't exist on a daylight-saving change day (for example `02:30` when clocks spring forward) moves forward by the gap (`03:30`). A call time that happens twice (when clocks fall back) uses the first one. The action sends Bland a `start_time` with an explicit offset and records it in the **scheduled_time** data point (ISO 8601, UTC).
 
+The activity completes as soon as Bland has queued the call; there is no async completion, because a scheduled call can be days away. The **Webhook** field is sent to Bland as entered, so Bland can still post call results to it.
+
 This action does not offer automated retries: Bland has no way to deduplicate a request, so a retry after Bland accepted the call would call the patient twice.
 
 ### Get call details

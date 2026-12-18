@@ -9,12 +9,14 @@ import {
 /**
  * Fields that don't apply to agent calls: the agent's graph replaces the
  * pathway, Bland rejects call-level `tools`, and drops `analysis_preset`.
+ * Async completion is left out because a scheduled call can be days away.
  */
 const PATHWAY_ONLY_FIELDS = [
   'pathwayId',
   'pathwayVersion',
   'tools',
   'analysis_preset',
+  'completeExtensionActivityAsync',
 ] as const
 
 const { phoneNumber, ...sharedFields } = omit(
@@ -70,6 +72,7 @@ export const FieldsValidationSchema = PathwayFieldsValidationSchema.omit({
   pathwayVersion: true,
   tools: true,
   analysis_preset: true,
+  completeExtensionActivityAsync: true,
 }).extend({
   agentId: z.string().trim().min(1),
   agentVersion: z
