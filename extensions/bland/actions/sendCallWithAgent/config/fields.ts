@@ -9,14 +9,12 @@ import {
 /**
  * Fields that don't apply to agent calls: the agent's graph replaces the
  * pathway, Bland rejects call-level `tools`, and drops `analysis_preset`.
- * Async completion is left out because a scheduled call can be days away.
  */
 const PATHWAY_ONLY_FIELDS = [
   'pathwayId',
   'pathwayVersion',
   'tools',
   'analysis_preset',
-  'completeExtensionActivityAsync',
 ] as const
 
 const { phoneNumber, ...sharedFields } = omit(
@@ -46,7 +44,7 @@ export const fields = {
     id: 'callTime',
     label: 'Call time',
     description:
-      'Local time of day to place the call, 24-hour HH:MM (e.g. "11:00"), in the call\'s timezone: the Timezone field, else the "Default timezone" setting, else America/Los_Angeles. If the action runs later than the call time minus the buffer, or on a weekend or US federal holiday (or Christmas Eve), the call is scheduled for the next workday.',
+      'Local time of day to place the call, 24-hour HH:MM (e.g. "11:00"), in the call\'s timezone: the Timezone field, else the "Default timezone" setting, else America/Los_Angeles. If the action runs later than the call time minus the buffer, the call is scheduled for the next day, skipping weekends and US federal holidays (and Christmas Eve) unless "Skip US federal holidays and weekends" is off.',
     type: FieldType.STRING,
     required: true,
   },
@@ -58,12 +56,20 @@ export const fields = {
     type: FieldType.NUMERIC,
     required: false,
   },
+  skipHolidaysAndWeekends: {
+    id: 'skipHolidaysAndWeekends',
+    label: 'Skip US federal holidays and weekends',
+    description:
+      'When on (the default), the call is never scheduled on a Saturday, Sunday, observed US federal holiday or Christmas Eve; it moves to the next workday. Turn off to call on any day.',
+    type: FieldType.BOOLEAN,
+    required: false,
+  },
   ...sharedFields,
   // Same key, so it keeps its place in the shared field order.
   timezone: {
     ...sharedFields.timezone,
     description:
-      'IANA timezone for the call, e.g. "America/Chicago". Sets the clock the Call time is read on and is sent to Bland. When empty: a "timezone" in Other data, else the "Default timezone" extension setting, else America/Los_Angeles (Bland\'s default). Not detected from the phone number.',
+      'IANA timezone for the call, e.g. "America/Chicago". Sets the clock the Call time is read on and is sent to Bland. When empty: a "timezone" in Other data, else the "Default timezone" extension setting, else no timezone is sent, so Bland chooses it (from the phone number for US calls), and the Call time is read in America/Los_Angeles, with a warning in the logs.',
   },
 } satisfies Record<string, Field>
 
@@ -72,7 +78,6 @@ export const FieldsValidationSchema = PathwayFieldsValidationSchema.omit({
   pathwayVersion: true,
   tools: true,
   analysis_preset: true,
-  completeExtensionActivityAsync: true,
 }).extend({
   agentId: z.string().trim().min(1),
   agentVersion: z
@@ -88,4 +93,5 @@ export const FieldsValidationSchema = PathwayFieldsValidationSchema.omit({
       'Call time must use 24-hour HH:MM format',
     ),
   bufferMinutes: z.number().int().min(5).max(1440).optional().default(10),
+  skipHolidaysAndWeekends: z.boolean().optional().default(true),
 })

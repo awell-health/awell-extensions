@@ -17,7 +17,7 @@ The signature proves who sent a webhook, not when: Bland's documentation describ
 
 Optional defaults for **Send call with agent**, each overridden by the action's own field when it is filled in:
 
-- **Default timezone**: an IANA name such as `America/Chicago`. Used to schedule the call time and sent to Bland as `timezone`. When neither the setting nor the field is set, `America/Los_Angeles` (Bland's default) is used.
+- **Default timezone**: an IANA name such as `America/Chicago`. Used to schedule the call time and sent to Bland as `timezone`. When neither the setting nor the field is set, no timezone is sent, so Bland chooses it (from the phone number for US calls); the call time is read in `America/Los_Angeles` and a warning is logged.
 - **Default dispatch hours**: a JSON object sent to Bland as `dispatch_hours`, e.g. `{"start":"09:00","end":"17:00"}`.
 
 **Twilio encryption key** (optional, hidden): for calls from your own Twilio numbers, the encrypted key Bland gives you for your Twilio account. **Send call with agent** and **Send call with pathway** send it only as the `encrypted_key` request header, never in the request body or the action's logs. An `encrypted_key` put in **Other data**, as was needed before this setting existed, still works: the setting takes precedence, and either way the key is moved to the header, removed from the body and redacted in logs. Move it to the setting and out of **Other data**, because the care flow definition still stores it in plain text.
@@ -91,14 +91,15 @@ This action has no **Tools** field, because Bland rejects call-level tools on ag
 
 Every call is scheduled for a set local time:
 
-- **Call time** (required): time of day, 24-hour `HH:MM`, in the call's timezone: the **Timezone** field, else a `timezone` in **Other data**, else the **Default timezone** setting, else `America/Los_Angeles`. The timezone is not detected from the phone number. Dispatch hours follow the same order (field, **Other data**, setting).
+- **Call time** (required): time of day, 24-hour `HH:MM`, in the call's timezone: the **Timezone** field, else a `timezone` in **Other data**, else the **Default timezone** setting, else `America/Los_Angeles`. The `start_time` sent to Bland is a fixed instant, so Bland's own choice of timezone does not move it: set a timezone for patients outside Pacific time. Dispatch hours follow the same order (field, **Other data**, setting).
 - **Buffer (minutes)** (optional, 5 to 1440, default 10): the minimum lead time for a same-day call.
+- **Skip US federal holidays and weekends** (optional, on by default): never schedule a call on a Saturday, Sunday, observed US federal holiday or Christmas Eve.
 
-If today is a workday and the action runs before the call time minus the buffer, the call goes out today at the call time. Otherwise it goes out at the call time on the next workday. Weekends, observed US federal holidays and Christmas Eve are not workdays. For example, with call time `11:00` and a 60-minute buffer, an action that runs at 09:59 calls today at 11:00, and one that runs at 10:00 calls on the next workday at 11:00.
+If today is a call day and the action runs before the call time minus the buffer, the call goes out today at the call time. Otherwise it goes out at the call time on the next call day. With **Skip US federal holidays and weekends** on, weekends, observed US federal holidays and Christmas Eve are not call days; with it off, every day is. For example, with call time `11:00` and a 60-minute buffer, an action that runs at 09:59 calls today at 11:00, and one that runs at 10:00 calls on the next call day at 11:00.
 
-A call time that doesn't exist on a daylight-saving change day (for example `02:30` when clocks spring forward) moves forward by the gap (`03:30`). A call time that happens twice (when clocks fall back) uses the first one. The action sends Bland a `start_time` with an explicit offset and records it in the **scheduled_time** data point (ISO 8601, UTC).
+A call time that doesn't exist on a daylight-saving change day (for example `02:30` when clocks spring forward) moves back by the gap (`01:30`). A call time that happens twice (when clocks fall back) uses the first one. The action sends Bland a `start_time` with an explicit offset and records it in the **scheduled_time** data point (ISO 8601, UTC).
 
-The activity completes as soon as Bland has queued the call; there is no async completion, because a scheduled call can be days away. The **Webhook** field is sent to Bland as entered, so Bland can still post call results to it.
+**Webhook** and **Complete extension activity async** work as in **Send call with pathway**: with async completion on, the webhook is sent with the activity's `activity_id` and the activity stays open until Bland's webhook completes it, which for a scheduled call can be days later, and `call_id` and `scheduled_time` are not recorded. With it off, the activity completes as soon as Bland has queued the call, and the **Webhook** field is not sent (a `webhook` in **Other data** is).
 
 This action does not offer automated retries: Bland has no way to deduplicate a request, so a retry after Bland accepted the call would call the patient twice.
 

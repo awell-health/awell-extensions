@@ -33,6 +33,22 @@ describe('resolveEncryptedKey', () => {
     })
   })
 
+  it.each(['', '  ', 123, null])(
+    'drops a blank or non-string otherData.encrypted_key (%p) and sends no key',
+    (value) => {
+      expect(
+        resolveEncryptedKey({ otherData: { encrypted_key: value, foo: 'bar' } }),
+      ).toEqual({ encryptedKey: undefined, otherData: { foo: 'bar' } })
+    },
+  )
+
+  it('trims the key', () => {
+    expect(
+      resolveEncryptedKey({ otherData: { encrypted_key: ' legacy-1 ' } })
+        .encryptedKey,
+    ).toBe('legacy-1')
+  })
+
   it('does not mutate the input otherData', () => {
     const otherData = { encrypted_key: 'legacy-1' }
     resolveEncryptedKey({ otherData })

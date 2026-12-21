@@ -1,11 +1,6 @@
-import { isWorkday } from './workdays'
-import {
-  addDays,
-  formatBlandStartTime,
-  getZonedParts,
-  type LocalDate,
-  zonedWallTimeToUtc,
-} from './zonedTime'
+import { addDays, format, isWeekend, parseISO } from 'date-fns'
+import { formatInTimeZone, zonedTimeToUtc } from 'date-fns-tz'
+import { isUsFederalHoliday } from '../../../../src/utils'
 
 export interface ScheduleCallOptions {
   /** Local time of day in `timeZone`, 24-hour `H:MM` or `HH:MM`. */
@@ -13,30 +8,49 @@ export interface ScheduleCallOptions {
   /** Minimum lead time before `callTime` for a same-day call. */
   bufferMinutes: number
   timeZone: string
+  /** Move the call off weekends, observed US federal holidays and Christmas Eve. */
+  skipHolidaysAndWeekends: boolean
 }
 
+/** Bland's `start_time` format: `YYYY-MM-DD HH:MM:SS ±HH:MM`. */
+const BLAND_START_TIME_FORMAT = 'yyyy-MM-dd HH:mm:ss xxx'
+
+/** Dates are `yyyy-MM-dd` calendar dates in the call's timezone. */
+const nextDay = (date: string): string =>
+  format(addDays(parseISO(date), 1), 'yyyy-MM-dd')
+
+const isWorkday = (date: string): boolean =>
+  !isWeekend(parseISO(date)) && !isUsFederalHoliday(date)
+
 /**
- * Today at `callTime` if today is a workday and `now` is before the call time
- * minus the buffer; otherwise `callTime` on the next workday.
+ * `callTime` today if today is a call day and `now` is before the call time
+ * minus the buffer; otherwise `callTime` on the next call day.
  */
 export const scheduleCall = (
   now: Date,
-  { callTime, bufferMinutes, timeZone }: ScheduleCallOptions,
+  {
+    callTime,
+    bufferMinutes,
+    timeZone,
+    skipHolidaysAndWeekends,
+  }: ScheduleCallOptions,
 ): { startTime: Date; blandStartTime: string } => {
-  const [hour, minute] = callTime.split(':').map(Number)
-  const today: LocalDate = getZonedParts(now, timeZone)
+  const isCallDay = (date: string): boolean =>
+    !skipHolidaysAndWeekends || isWorkday(date)
+  const callAt = (date: string): Date =>
+    zonedTimeToUtc(`${date} ${callTime.padStart(5, '0')}`, timeZone)
 
-  const cutoff =
-    zonedWallTimeToUtc(today, hour, minute, timeZone).getTime() -
-    bufferMinutes * 60_000
-
-  let target = today
-  if (!isWorkday(today) || now.getTime() >= cutoff) {
+  let date = formatInTimeZone(now, timeZone, 'yyyy-MM-dd')
+  const cutoff = callAt(date).getTime() - bufferMinutes * 60_000
+  if (!isCallDay(date) || now.getTime() >= cutoff) {
     do {
-      target = addDays(target, 1)
-    } while (!isWorkday(target))
+      date = nextDay(date)
+    } while (!isCallDay(date))
   }
 
-  const startTime = zonedWallTimeToUtc(target, hour, minute, timeZone)
-  return { startTime, blandStartTime: formatBlandStartTime(startTime, timeZone) }
+  const startTime = callAt(date)
+  return {
+    startTime,
+    blandStartTime: formatInTimeZone(startTime, timeZone, BLAND_START_TIME_FORMAT),
+  }
 }

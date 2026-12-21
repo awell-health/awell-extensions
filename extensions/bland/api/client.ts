@@ -11,8 +11,9 @@ import {
   type CreateSmsConversationInputType,
   type CreateSmsConversationResponseType,
 } from './schema'
+import { ENCRYPTED_KEY, REDACTED } from '../lib/encryptedKey'
 
-const SECRET_HEADERS = ['Authorization', 'encrypted_key'] as const
+const SECRET_HEADERS = ['Authorization', ENCRYPTED_KEY] as const
 
 export class BlandApiClient {
   private readonly client: AxiosInstance
@@ -27,25 +28,23 @@ export class BlandApiClient {
     })
     // Bland explains a rejection in the response body; axios's default message drops it.
     this.client.interceptors.response.use(undefined, async (error) => {
-      // Errors get logged whole. Keep the API key and the Twilio key out:
-      // redact them in the request config and drop the raw request objects,
-      // whose header block carries both.
       if (axios.isAxiosError(error)) {
+        // Errors get logged whole. Keep the API key and the Twilio key out:
+        // redact them in the request config and drop the raw request objects,
+        // whose header block carries both.
         for (const header of SECRET_HEADERS) {
           if (error.config?.headers?.[header] !== undefined) {
-            error.config.headers[header] = '[REDACTED]'
+            error.config.headers[header] = REDACTED
           }
         }
         error.request = undefined
         if (error.response !== undefined) {
           error.response.request = undefined
+          const { status, data } = error.response
+          const body = typeof data === 'string' ? data : JSON.stringify(data)
+          // Capped so a gateway HTML error page can't flood the activity feed.
+          error.message = `Bland API ${error.config?.method?.toUpperCase() ?? ''} ${error.config?.url ?? ''} failed with status ${status}: ${String(body).slice(0, 500)}`
         }
-      }
-      if (axios.isAxiosError(error) && error.response !== undefined) {
-        const { status, data } = error.response
-        const body = typeof data === 'string' ? data : JSON.stringify(data)
-        // Capped so a gateway HTML error page can't flood the activity feed.
-        error.message = `Bland API ${error.config?.method?.toUpperCase() ?? ''} ${error.config?.url ?? ''} failed with status ${status}: ${String(body).slice(0, 500)}`
       }
       return await Promise.reject(error)
     })
@@ -64,7 +63,7 @@ export class BlandApiClient {
       `/calls`,
       input,
       encryptedKey !== undefined && encryptedKey !== ''
-        ? { headers: { encrypted_key: encryptedKey } }
+        ? { headers: { [ENCRYPTED_KEY]: encryptedKey } }
         : undefined,
     )
 

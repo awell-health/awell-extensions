@@ -4,6 +4,7 @@ import { FieldsValidationSchema } from './config/fields'
 import { ZodError } from 'zod'
 import { BlandApiClient } from '../../api/client'
 import { SendCallInputSchema } from '../../api/schema'
+import { stubBlandHttp } from '../../__mocks__/stubBlandHttp'
 
 const mockedCallResponse = async () => {
   return {
@@ -331,7 +332,7 @@ describe('Bland - Send call with pathway', () => {
         attempt: 1,
       })
 
-      expect(sendCallSpy.mock.calls[0][0]).toEqual(
+      expect(sendCallSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           phone_number: fields.phoneNumber,
           request_data: JSON.parse(fields.requestData),
@@ -344,6 +345,7 @@ describe('Bland - Send call with pathway', () => {
           }),
           analysis_schema: JSON.parse(fields.analysisSchema),
         }),
+        expect.anything(),
       )
 
       // Completion happens async via a Webhook from Bland
@@ -387,10 +389,11 @@ describe('Bland - Send call with pathway', () => {
       })
 
       expect(sendCallSpy).toHaveBeenCalled()
-      expect(sendCallSpy.mock.calls[0][0]).toEqual(
+      expect(sendCallSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           webhook: 'https://webhook.site/1234567890?activity_id=activity-id',
         }),
+        expect.anything(),
       )
       // Completion happens async via a Webhook from Bland
       expect(onComplete).not.toHaveBeenCalled()
@@ -420,8 +423,9 @@ describe('Bland - Send call with pathway', () => {
         attempt: 1,
       })
 
-      expect(sendCallSpy.mock.calls[0][0]).toEqual(
+      expect(sendCallSpy).toHaveBeenCalledWith(
         expect.objectContaining({ webhook: 'https://example.com/otherdata' }),
+        expect.anything(),
       )
       expect(onComplete).toHaveBeenCalled()
     })
@@ -453,8 +457,9 @@ describe('Bland - Send call with pathway', () => {
       })
 
       // otherData.webhook should override fields.webhook
-      expect(sendCallSpy.mock.calls[0][0]).toEqual(
+      expect(sendCallSpy).toHaveBeenCalledWith(
         expect.objectContaining({ webhook: 'https://webhook.site/otherdata' }),
+        expect.anything(),
       )
       // Not async completion => onComplete should be called
       expect(onComplete).toHaveBeenCalled()
@@ -530,6 +535,114 @@ describe('Bland - Send call with pathway', () => {
       await run({})
 
       expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: undefined })
+    })
+  })
+  describe('Production compatibility', () => {
+    const payloadWith = (
+      extraFields: Record<string, unknown> = {},
+      extraSettings: Record<string, unknown> = {},
+    ): any => ({
+      fields: {
+        phoneNumber: '+12133734253',
+        pathwayId: 'pathway-id',
+        requestData: JSON.stringify({ name: 'John Doe' }),
+        otherData: JSON.stringify({ foo: 'bar' }),
+        ...extraFields,
+      },
+      patient: { id: 'patient-id' },
+      pathway: {
+        id: 'cf-id',
+        definition_id: 'cf-def-id',
+        tenant_id: '123',
+      },
+      activity: { id: 'activity-id' },
+      settings: { apiKey: 'api-key', ...extraSettings },
+    })
+
+    const run = async (
+      extraFields: Record<string, unknown> = {},
+      extraSettings: Record<string, unknown> = {},
+    ): Promise<void> => {
+      await extensionAction.onEvent({
+        payload: payloadWith(extraFields, extraSettings),
+        onComplete,
+        onError,
+        helpers,
+        attempt: 1,
+      })
+    }
+
+    // The exact request body sendCallWithPathway sent before this branch.
+    const PRODUCTION_BODY = {
+      phone_number: '+12133734253',
+      phoneNumber: '+12133734253',
+      pathway_id: 'pathway-id',
+      pathwayId: 'pathway-id',
+      request_data: { name: 'John Doe' },
+      requestData: { name: 'John Doe' },
+      foo: 'bar',
+      metadata: {
+        awell_patient_id: 'patient-id',
+        awell_care_flow_definition_id: 'cf-def-id',
+        awell_care_flow_id: 'cf-id',
+        awell_activity_id: 'activity-id',
+      },
+      completeExtensionActivityAsync: false,
+    }
+
+    test('sends the same body as before, whatever the new settings say', async () => {
+      await run(
+        {},
+        {
+          defaultTimezone: 'America/Chicago',
+          defaultDispatchHours: '{"start":"09:00","end":"17:00"}',
+          twilioEncryptionKey: 'enc-123',
+        },
+      )
+
+      expect(onError).not.toHaveBeenCalled()
+      expect(sendCallSpy).toHaveBeenCalledWith(PRODUCTION_BODY, {
+        encryptedKey: 'enc-123',
+      })
+      expect(onComplete).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_points: { call_id: '9d404c1b-6a23-4426-953a-a52c392ff8f1' },
+        }),
+      )
+    })
+
+    test('still opts in to automated retries', () => {
+      expect(action.supports_automated_retries).toBe(true)
+    })
+
+    test('reports Bland\'s rejection in the activity error, without secrets', async () => {
+      sendCallSpy.mockRestore()
+      const http = stubBlandHttp({ failWith: 400, data: { message: 'bad' } })
+      try {
+        await run(
+          { otherData: JSON.stringify({ encrypted_key: 'legacy-1' }) },
+          { apiKey: 'secret-api-key' },
+        )
+      } finally {
+        http.restore()
+      }
+
+      expect(http.requests[0].headers.encrypted_key).toBe('legacy-1')
+      expect(http.requests[0].data).not.toContain('legacy-1')
+      const errorText = JSON.stringify((onError as jest.Mock).mock.calls[0][0])
+      expect(errorText).toContain(
+        'Bland API POST /calls failed with status 400: {\\"message\\":\\"bad\\"}',
+      )
+      const logged = JSON.stringify(
+        (helpers.log as jest.Mock).mock.calls.map(([data, message]) => [
+          data?.err?.toJSON?.() ?? data,
+          message,
+        ]),
+      )
+      for (const secret of ['legacy-1', 'secret-api-key']) {
+        expect(errorText).not.toContain(secret)
+        expect(logged).not.toContain(secret)
+      }
     })
   })
 })

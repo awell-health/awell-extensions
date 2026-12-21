@@ -1,5 +1,2 @@
-export { scheduleCall, type ScheduleCallOptions } from './scheduleCall'
-export {
-  resolveCallDefaults,
-  DEFAULT_BLAND_TIMEZONE,
-} from './resolveCallDefaults'
+export { scheduleCall } from './scheduleCall'
+export { resolveCallDefaults } from './resolveCallDefaults'

@@ -4,20 +4,40 @@ import { sendCallWithAgent as action } from '.'
 import { fields, FieldsValidationSchema } from './config'
 import { BlandApiClient } from '../../api/client'
 import { SendCallInputSchema } from '../../api/schema'
+import { stubBlandHttp } from '../../__mocks__/stubBlandHttp'
 
 const AGENT_ID = '8f9b6f0e-6c1d-4c3e-9c43-2f1f0d6b7a11'
 
 describe('Bland - Send call with agent', () => {
   describe('Action fields', () => {
-    it('has no async completion field', () => {
-      expect(fields).not.toHaveProperty('completeExtensionActivityAsync')
+    it('has the async completion field, like sendCallWithPathway', () => {
+      expect(fields.completeExtensionActivityAsync.type).toBe('boolean')
+    })
+
+    it('skips US federal holidays and weekends unless turned off', () => {
+      expect(fields.skipHolidaysAndWeekends.label).toBe(
+        'Skip US federal holidays and weekends',
+      )
+      expect(fields.skipHolidaysAndWeekends.required).toBe(false)
+      const base = {
+        phoneNumber: '+12133734253',
+        agentId: AGENT_ID,
+        callTime: '11:00',
+      }
+      expect(FieldsValidationSchema.parse(base).skipHolidaysAndWeekends).toBe(
+        true,
+      )
+      expect(
+        FieldsValidationSchema.parse({ ...base, skipHolidaysAndWeekends: false })
+          .skipHolidaysAndWeekends,
+      ).toBe(false)
     })
 
     it('does not opt in to automated retries', () => {
       expect(action.supports_automated_retries).toBeUndefined()
     })
 
-    it('describes how the timezone is chosen, not US auto-detection', () => {
+    it('describes how the timezone is chosen', () => {
       const description = fields.timezone.description ?? ''
       expect(description).not.toMatch(/automatically/i)
       expect(description).toMatch(/Default timezone/)
@@ -35,6 +55,32 @@ describe('Bland - Send call with agent', () => {
         FieldsValidationSchema.parse({ ...base, callTime: '9:00' }).callTime,
       ).toBe('9:00')
     })
+
+    it.each(['00:00', '09:00', '23:59', ' 11:00 '])(
+      'accepts callTime %p',
+      (callTime) => {
+        expect(
+          FieldsValidationSchema.parse({
+            phoneNumber: '+12133734253',
+            agentId: AGENT_ID,
+            callTime,
+          }).callTime,
+        ).toBe(callTime.trim())
+      },
+    )
+
+    it.each(['24:00', '09:60', '9:5', '', '11', '11:00 AM'])(
+      'rejects callTime %p',
+      (callTime) => {
+        expect(() =>
+          FieldsValidationSchema.parse({
+            phoneNumber: '+12133734253',
+            agentId: AGENT_ID,
+            callTime,
+          }),
+        ).toThrow(ZodError)
+      },
+    )
 
     it('defaults bufferMinutes to 10 and bounds it to 5–1440', () => {
       const base = {
@@ -243,24 +289,78 @@ describe('Bland - Send call with agent', () => {
       )
     })
 
-    it('completes immediately even when completeExtensionActivityAsync is passed', async () => {
+    it('with async completion, sends the webhook with the activity_id and leaves the activity open', async () => {
       await run({
         agentId: AGENT_ID,
         webhook: 'https://webhook.site/1234',
         completeExtensionActivityAsync: true,
       })
 
+      expect(onError).not.toHaveBeenCalled()
+      const body = sendCallSpy.mock.calls[0][0]
+      expect(body.webhook).toBe(
+        'https://webhook.site/1234?activity_id=activity-id',
+      )
+      expect(onComplete).not.toHaveBeenCalled()
+    })
+
+    it('without async completion, does not send the Webhook field and completes', async () => {
+      await run({ agentId: AGENT_ID, webhook: 'https://webhook.site/1234' })
+
+      expect(sendCallSpy.mock.calls[0][0].webhook).toBeUndefined()
       expect(onComplete).toHaveBeenCalled()
-      expect(sendCallSpy.mock.calls[0][0]).not.toHaveProperty(
-        'completeExtensionActivityAsync',
+    })
+
+    it('sends a webhook from otherData as entered', async () => {
+      await run({
+        agentId: AGENT_ID,
+        webhook: 'https://webhook.site/field',
+        otherData: JSON.stringify({ webhook: 'https://webhook.site/otherdata' }),
+      })
+
+      expect(sendCallSpy.mock.calls[0][0].webhook).toBe(
+        'https://webhook.site/otherdata',
       )
     })
 
-    it('sends the webhook as entered, without an activity_id', async () => {
-      await run({ agentId: AGENT_ID, webhook: 'https://webhook.site/1234' })
+    it('schedules a Friday call after the cutoff for Monday', async () => {
+      setNow('2026-01-30T21:00:00Z') // Friday 15:00 Central
+      await run({
+        agentId: AGENT_ID,
+        callTime: '14:30',
+        timezone: 'America/Chicago',
+      })
 
-      expect(sendCallSpy.mock.calls[0][0].webhook).toBe(
-        'https://webhook.site/1234',
+      expect(sendCallSpy.mock.calls[0][0].start_time).toBe(
+        '2026-02-02 14:30:00 -06:00',
+      )
+      expect(onComplete).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data_points: expect.objectContaining({
+            scheduled_time: '2026-02-02T20:30:00.000Z',
+          }),
+        }),
+      )
+    })
+
+    it('schedules on a Saturday when skipping holidays and weekends is off', async () => {
+      setNow('2026-01-31T15:00:00Z') // Saturday 09:00 Central
+      await run({
+        agentId: AGENT_ID,
+        timezone: 'America/Chicago',
+        skipHolidaysAndWeekends: false,
+      })
+
+      expect(sendCallSpy.mock.calls[0][0].start_time).toBe(
+        '2026-01-31 11:00:00 -06:00',
+      )
+    })
+
+    it('records when the call is scheduled in the activity log', async () => {
+      await run({ agentId: AGENT_ID, timezone: 'America/Chicago' })
+
+      expect(JSON.stringify(onComplete.mock.calls[0][0].events)).toContain(
+        'Scheduled for: 2026-01-26 11:00:00 -06:00 (America/Chicago)',
       )
     })
 
@@ -325,13 +425,34 @@ describe('Bland - Send call with agent', () => {
       )
     })
 
-    it("sends Bland's default timezone when neither field nor setting is set", async () => {
+    it('leaves the timezone to Bland when none is set, reading the call time in America/Los_Angeles', async () => {
       await run({ agentId: AGENT_ID })
 
       const body = sendCallSpy.mock.calls[0][0]
-      expect(body.timezone).toBe('America/Los_Angeles')
+      expect(body).not.toHaveProperty('timezone')
       expect(body.start_time).toBe('2026-01-26 11:00:00 -08:00')
       expect(body).not.toHaveProperty('dispatch_hours')
+    })
+
+    const logMessages = (): string[] =>
+      (helpers.log as jest.Mock).mock.calls.map((call) => String(call[1]))
+
+    it('logs a warning when it falls back to the default timezone', async () => {
+      await run({ agentId: AGENT_ID })
+
+      expect(logMessages()).toContainEqual(
+        expect.stringMatching(
+          /^Warning: no timezone set.*Bland chooses the call's timezone.*America\/Los_Angeles/,
+        ),
+      )
+    })
+
+    it('logs no timezone warning when a timezone is set', async () => {
+      await run({ agentId: AGENT_ID }, { defaultTimezone: 'America/Chicago' })
+
+      expect(logMessages()).not.toContainEqual(
+        expect.stringMatching(/^Warning/),
+      )
     })
 
     it('uses field timezone and dispatch_hours over settings', async () => {
@@ -460,12 +581,66 @@ describe('Bland - Send call with agent', () => {
       expect(sendCallSpy.mock.calls[0][0].timezone).toBe('America/Chicago')
     })
 
-    it('does not send callTime or bufferMinutes to Bland', async () => {
-      await run({ agentId: AGENT_ID, bufferMinutes: 30 })
+    it('does not send the scheduling fields to Bland', async () => {
+      await run({
+        agentId: AGENT_ID,
+        bufferMinutes: 30,
+        skipHolidaysAndWeekends: true,
+      })
 
       const body = sendCallSpy.mock.calls[0][0]
       expect(body).not.toHaveProperty('callTime')
       expect(body).not.toHaveProperty('bufferMinutes')
+      expect(body).not.toHaveProperty('skipHolidaysAndWeekends')
+    })
+
+    describe('through the real Bland client', () => {
+      let http: ReturnType<typeof stubBlandHttp>
+
+      afterEach(() => {
+        http.restore()
+      })
+
+      it('sends the Twilio key only as the encrypted_key header', async () => {
+        sendCallSpy.mockRestore()
+        http = stubBlandHttp({ data: { status: 'success', call_id: 'c-1' } })
+
+        await run(
+          { agentId: AGENT_ID, otherData: JSON.stringify({ foo: 'bar' }) },
+          { twilioEncryptionKey: 'enc-123' },
+        )
+
+        expect(onError).not.toHaveBeenCalled()
+        expect(http.requests[0].headers.encrypted_key).toBe('enc-123')
+        expect(http.requests[0].data).not.toContain('enc-123')
+      })
+
+      it('keeps the API key and Twilio key out of the error and the logs when Bland rejects the call', async () => {
+        sendCallSpy.mockRestore()
+        http = stubBlandHttp({ failWith: 400, data: { message: 'bad' } })
+
+        await run(
+          {
+            agentId: AGENT_ID,
+            otherData: JSON.stringify({ encrypted_key: 'legacy-1' }),
+          },
+          { apiKey: 'secret-api-key' },
+        )
+
+        expect(http.requests[0].headers.encrypted_key).toBe('legacy-1')
+        expect(onError).toHaveBeenCalled()
+        expect(errorText()).toContain('failed with status 400')
+        const logged = JSON.stringify(
+          (helpers.log as jest.Mock).mock.calls.map(([data, message]) => [
+            data?.err?.toJSON?.() ?? data,
+            message,
+          ]),
+        )
+        for (const secret of ['legacy-1', 'secret-api-key']) {
+          expect(errorText()).not.toContain(secret)
+          expect(logged).not.toContain(secret)
+        }
+      })
     })
   })
 })

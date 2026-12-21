@@ -1,10 +1,9 @@
 import { omit } from 'lodash'
+import { nonEmptyString } from './nonEmptyString'
 
-const ENCRYPTED_KEY = 'encrypted_key'
-const REDACTED = '[REDACTED]'
-
-const nonEmpty = (value: unknown): string | undefined =>
-  typeof value === 'string' && value.trim() !== '' ? value : undefined
+/** Bland's header for a bring-your-own Twilio key, and its legacy "Other data" key. */
+export const ENCRYPTED_KEY = 'encrypted_key'
+export const REDACTED = '[REDACTED]'
 
 /**
  * The Twilio encryption key for a call: the `twilioEncryptionKey` setting,
@@ -18,7 +17,8 @@ export const resolveEncryptedKey = ({
   setting?: string
   otherData?: Record<string, unknown>
 }): { encryptedKey?: string; otherData?: Record<string, unknown> } => ({
-  encryptedKey: nonEmpty(setting) ?? nonEmpty(otherData?.[ENCRYPTED_KEY]),
+  encryptedKey: nonEmptyString(setting) ??
+    nonEmptyString(otherData?.[ENCRYPTED_KEY]),
   otherData:
     otherData === undefined ? undefined : omit(otherData, ENCRYPTED_KEY),
 })

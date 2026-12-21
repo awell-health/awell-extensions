@@ -20,7 +20,7 @@ export const sendCallWithAgent: Action<
   category: Category.COMMUNICATION,
   title: 'Send call with agent',
   description:
-    'Send an AI phone call run by a Bland Agent, scheduled for a set local time on the next available workday',
+    'Send an AI phone call run by a Bland Agent, scheduled for a set local time on the next available day',
   fields,
   previewable: true,
   dataPoints,
@@ -44,10 +44,21 @@ export const sendCallWithAgent: Action<
         },
       )
 
+      const getWebhookUrl = (): string | undefined => {
+        if (
+          allFields.completeExtensionActivityAsync &&
+          allFields.webhook !== undefined
+        ) {
+          return `${allFields.webhook}?activity_id=${payload.activity.id}`
+        }
+        return undefined
+      }
+
       const {
         otherData: rawOtherData,
         callTime,
         bufferMinutes,
+        skipHolidaysAndWeekends,
         timezone: fieldTimezone,
         dispatch_hours: fieldDispatchHours,
         ...fields
@@ -57,23 +68,33 @@ export const sendCallWithAgent: Action<
         setting: settings.twilioEncryptionKey,
         otherData: rawOtherData,
       })
-      const { timeZone, dispatchHours } = resolveCallDefaults({
-        fieldTimezone,
-        fieldDispatchHours,
-        otherData,
-        settings,
-      })
+      const { timeZone, timeZoneIsDefault, dispatchHours } =
+        resolveCallDefaults({
+          fieldTimezone,
+          fieldDispatchHours,
+          otherData,
+          settings,
+        })
+      if (timeZoneIsDefault) {
+        helpers.log(
+          { timeZone },
+          `Warning: no timezone set in the Timezone field, Other data or the Default timezone setting. Bland chooses the call's timezone; the call time is read in ${timeZone}`,
+        )
+      }
       const { startTime, blandStartTime } = scheduleCall(new Date(), {
         callTime,
         bufferMinutes,
         timeZone,
+        skipHolidaysAndWeekends,
       })
 
       const sendCallInput = SendCallInputSchema.parse({
         ...fields,
+        webhook: getWebhookUrl(),
         ...otherData, // there was a 'webhook' field in this otherData object
         start_time: blandStartTime,
-        timezone: timeZone,
+        // Unset, Bland chooses the timezone (from the phone number for US calls).
+        ...(!timeZoneIsDefault && { timezone: timeZone }),
         ...(dispatchHours !== undefined && { dispatch_hours: dispatchHours }),
         phone_number: fields.phoneNumber,
         agent_id: fields.agentId,
@@ -97,6 +118,14 @@ export const sendCallWithAgent: Action<
         console.error(JSON.stringify(err))
       }
       const { data } = await blandSdk.sendCall(sendCallInput, { encryptedKey })
+
+      /**
+       * If a webhook is provided, we don't need to complete the action
+       * as the webhook will handle the completion
+       */
+      if (allFields.completeExtensionActivityAsync) {
+        return
+      }
 
       await onComplete({
         data_points: {

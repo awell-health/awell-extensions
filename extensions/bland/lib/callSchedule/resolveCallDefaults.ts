@@ -1,6 +1,6 @@
 import { isEmpty } from 'lodash'
 import { z } from 'zod'
-import { canonicalTimeZone } from './zonedTime'
+import { nonEmptyString } from '../nonEmptyString'
 
 /** Bland's own default when a call has no timezone. */
 export const DEFAULT_BLAND_TIMEZONE = 'America/Los_Angeles'
@@ -19,13 +19,25 @@ const parseDispatchHoursSetting = (
   }
 }
 
-const nonEmptyString = (value: unknown): string | undefined =>
-  typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+/**
+ * The name ICU uses for `timeZone`, e.g. `America/Indiana/Indianapolis` →
+ * `America/Indianapolis`: the Bland request schema only accepts that form.
+ * Also rejects an unknown name, which date-fns-tz would turn into an
+ * "Invalid time value" error.
+ */
+const canonicalTimeZone = (timeZone: string): string => {
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone }).resolvedOptions()
+      .timeZone
+  } catch {
+    throw new Error(`Invalid timezone: ${timeZone}`)
+  }
+}
 
 /**
  * Field, then "Other data", then setting, then default, for the call's
  * timezone and dispatch hours. Empty values count as unset. The timezone is
- * returned in ICU's canonical form.
+ * returned in ICU's canonical form; `timeZoneIsDefault` says none was set.
  */
 export const resolveCallDefaults = ({
   fieldTimezone,
@@ -37,12 +49,19 @@ export const resolveCallDefaults = ({
   fieldDispatchHours?: Record<string, unknown>
   otherData?: Record<string, unknown>
   settings: { defaultTimezone?: string; defaultDispatchHours?: string }
-}): { timeZone: string; dispatchHours?: Record<string, string> } => {
-  const timeZone = canonicalTimeZone(
-    [fieldTimezone, otherData?.timezone, settings.defaultTimezone]
-      .map(nonEmptyString)
-      .find((tz) => tz !== undefined) ?? DEFAULT_BLAND_TIMEZONE,
-  )
+}): {
+  timeZone: string
+  timeZoneIsDefault: boolean
+  dispatchHours?: Record<string, string>
+} => {
+  const setTimeZone = [
+    fieldTimezone,
+    otherData?.timezone,
+    settings.defaultTimezone,
+  ]
+    .map(nonEmptyString)
+    .find((tz) => tz !== undefined)
+  const timeZone = canonicalTimeZone(setTimeZone ?? DEFAULT_BLAND_TIMEZONE)
 
   const fieldOrOtherData = [fieldDispatchHours, otherData?.dispatch_hours].find(
     (value) => value !== undefined && value !== null && !isEmpty(value),
@@ -51,12 +70,16 @@ export const resolveCallDefaults = ({
   let dispatchHours: Record<string, string> | undefined
   if (fieldOrOtherData !== undefined) {
     dispatchHours = DispatchHoursSchema.parse(fieldOrOtherData)
-  } else if (
-    settings.defaultDispatchHours !== undefined &&
-    settings.defaultDispatchHours.trim() !== ''
-  ) {
-    dispatchHours = parseDispatchHoursSetting(settings.defaultDispatchHours)
+  } else {
+    const setting = nonEmptyString(settings.defaultDispatchHours)
+    if (setting !== undefined) {
+      dispatchHours = parseDispatchHoursSetting(setting)
+    }
   }
 
-  return { timeZone, dispatchHours }
+  return {
+    timeZone,
+    timeZoneIsDefault: setTimeZone === undefined,
+    dispatchHours,
+  }
 }

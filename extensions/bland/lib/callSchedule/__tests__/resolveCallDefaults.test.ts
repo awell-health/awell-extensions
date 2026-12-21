@@ -28,6 +28,37 @@ describe('resolveCallDefaults', () => {
       )
     })
 
+    it('says when the timezone fell back to the default', () => {
+      expect(resolveCallDefaults({ settings: {} }).timeZoneIsDefault).toBe(true)
+      expect(
+        resolveCallDefaults({ settings: { defaultTimezone: 'America/Chicago' } })
+          .timeZoneIsDefault,
+      ).toBe(false)
+    })
+
+    it('skips a whitespace-only field and a non-string Other data timezone', () => {
+      expect(
+        resolveCallDefaults({
+          fieldTimezone: '   ',
+          otherData: { timezone: 123 },
+          settings: { defaultTimezone: 'America/Chicago' },
+        }).timeZone,
+      ).toBe('America/Chicago')
+    })
+
+    it('returns the name ICU uses for an aliased timezone', () => {
+      expect(
+        resolveCallDefaults({
+          fieldTimezone: 'America/Indiana/Indianapolis',
+          settings: {},
+        }).timeZone,
+      ).toBe(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Indiana/Indianapolis',
+        }).resolvedOptions().timeZone,
+      )
+    })
+
     it('throws on an invalid timezone', () => {
       expect(() =>
         resolveCallDefaults({ settings: { defaultTimezone: 'Mars/Olympus' } }),
