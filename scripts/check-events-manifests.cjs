@@ -28,7 +28,9 @@ for (const { key, ingestion } of withIngestion) {
   for (const endpoint of ingestion) {
     const entry = manifest.endpoints.find((e) => e.key === endpoint.key)
     if (!entry?.saves?.length) {
-      throw new Error(`${key}: the manifest records no saves for ${endpoint.key}`)
+      throw new Error(
+        `${key}: the manifest records no saves for ${endpoint.key}`,
+      )
     }
   }
 }
