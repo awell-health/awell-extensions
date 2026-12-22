@@ -7,8 +7,9 @@ import { SendCallInputSchema } from '../../api/schema'
 import { addActivityEventLog } from '../../../../src/lib/awell/addEventLog'
 import {
   redactEncryptedKey,
-  resolveEncryptedKey,
+  redactEncryptedKeyField,
 } from '../../lib/encryptedKey'
+import { nonEmptyString } from '../../lib/nonEmptyString'
 
 export const sendCallWithPathway: Action<
   typeof fields,
@@ -51,11 +52,11 @@ export const sendCallWithPathway: Action<
         return undefined
       }
 
-      const { otherData: rawOtherData, ...fields } = allFields
-      const { encryptedKey, otherData } = resolveEncryptedKey({
-        setting: settings.twilioEncryptionKey,
-        otherData: rawOtherData,
-      })
+      const { otherData, ...fields } = allFields
+      // The encrypted_key header is sent only when the Twilio encryption key
+      // setting is set. Other data, including any encrypted_key in it, still
+      // goes in the body untouched, until the header is proven out.
+      const encryptedKey = nonEmptyString(settings.twilioEncryptionKey)
 
       // TEMPORARY: remap a specific pathway_id to a new one. Remove once the
       // upstream caller is updated to send the new id directly.
@@ -94,7 +95,10 @@ export const sendCallWithPathway: Action<
 
       // TODO: remove this once we validate helpers.log in production
       try {
-        helpers.log({ sendCallInput }, 'Sending call to Bland')
+        helpers.log(
+          { sendCallInput: redactEncryptedKeyField(sendCallInput) },
+          'Sending call to Bland',
+        )
       } catch (err) {
         console.error('unable to use new helpers.log')
         console.error(JSON.stringify(err))

@@ -152,6 +152,47 @@ describe('BlandApiClient sendCall encrypted_key header', () => {
   })
 })
 
+describe('BlandApiClient error request body', () => {
+  test('redacts encrypted_key in the body of a failed request', async () => {
+    const sdk = clientFailingWith(httpError(400, {}))
+
+    const err = await sdk
+      .sendCall({ phone_number: '+15555555555', task: 't', encrypted_key: 'k1' } as any)
+      .catch((e) => e)
+
+    expect(err.config.data).not.toContain('k1')
+    expect(JSON.parse(err.config.data)).toEqual({
+      phone_number: '+15555555555',
+      task: 't',
+      encrypted_key: '[REDACTED]',
+    })
+    expect(JSON.stringify(err.toJSON())).not.toContain('k1')
+  })
+
+  test('replaces a body that mentions encrypted_key other than as a top-level field', async () => {
+    const sdk = clientFailingWith(httpError(400, {}))
+
+    const err = await sdk
+      .sendCall('encrypted_key=k1' as any)
+      .catch((e) => e)
+
+    expect(err.config.data).toBe('[REDACTED]: request body')
+  })
+
+  test('leaves a failed request body without encrypted_key untouched', async () => {
+    const sdk = clientFailingWith(httpError(400, {}))
+
+    const err = await sdk
+      .sendCall({ phone_number: '+15555555555', task: 't' })
+      .catch((e) => e)
+
+    expect(JSON.parse(err.config.data)).toEqual({
+      phone_number: '+15555555555',
+      task: 't',
+    })
+  })
+})
+
 test('redacting a failed request does not change the key sent on the next one', async () => {
   const sent: Array<string | undefined> = []
   let fail = true

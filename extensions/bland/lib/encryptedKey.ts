@@ -23,13 +23,19 @@ export const resolveEncryptedKey = ({
     otherData === undefined ? undefined : omit(otherData, ENCRYPTED_KEY),
 })
 
-const redactObject = (value: unknown): unknown =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value) &&
-  ENCRYPTED_KEY in value
-    ? { ...value, [ENCRYPTED_KEY]: REDACTED }
-    : value
+/** `value` with a top-level `encrypted_key` redacted, safe to log. */
+export const redactEncryptedKeyField = <T>(value: T): T => {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value) ||
+    !(ENCRYPTED_KEY in value)
+  ) {
+    return value
+  }
+  const redacted: T = { ...value, [ENCRYPTED_KEY]: REDACTED }
+  return redacted
+}
 
 /**
  * A copy of the raw action fields, safe to log: `otherData.encrypted_key`
@@ -42,7 +48,7 @@ export const redactEncryptedKey = (
   if (typeof otherData === 'string') {
     try {
       const parsed: unknown = JSON.parse(otherData)
-      const redacted = redactObject(parsed)
+      const redacted = redactEncryptedKeyField(parsed)
       return redacted === parsed
         ? fields
         : { ...fields, otherData: JSON.stringify(redacted) }
@@ -53,6 +59,6 @@ export const redactEncryptedKey = (
         : fields
     }
   }
-  const redacted = redactObject(otherData)
+  const redacted = redactEncryptedKeyField(otherData)
   return redacted === otherData ? fields : { ...fields, otherData: redacted }
 }
