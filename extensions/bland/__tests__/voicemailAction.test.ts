@@ -25,11 +25,7 @@ const actions = [
     name: 'sendCallWithAgent',
     action: sendCallWithAgent,
     config: sendCallWithAgentConfig,
-    baseFields: {
-      phoneNumber: '+12133734253',
-      agentId: 'agentId',
-      callTime: '11:00',
-    },
+    baseFields: { phoneNumber: '+12133734253', agentId: 'agentId' },
   },
 ]
 
@@ -142,7 +138,7 @@ describe.each(actions)(
       test('sends ignore to Bland for a quoted "ignore"', async () => {
         await run('"ignore"')
         expect(onError).not.toHaveBeenCalled()
-        expect(sendCallSpy.mock.calls[0][0]).toEqual(
+        expect(sendCallSpy).toHaveBeenCalledWith(
           expect.objectContaining({ voicemail_action: 'ignore' }),
         )
       })
