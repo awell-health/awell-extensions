@@ -7,18 +7,14 @@ export const DEFAULT_BLAND_TIMEZONE = 'America/Los_Angeles'
 
 const DispatchHoursSchema = z.record(z.string(), z.string())
 
-/** `value` as dispatch hours, or an error naming where it came from. */
-const parseDispatchHours = (
-  value: unknown,
-  source: string,
+const parseDispatchHoursSetting = (
+  value: string,
 ): Record<string, string> => {
   try {
-    return DispatchHoursSchema.parse(
-      typeof value === 'string' ? JSON.parse(value) : value,
-    )
+    return DispatchHoursSchema.parse(JSON.parse(value))
   } catch {
     throw new Error(
-      `${source} must be a JSON object of strings, e.g. {"start":"09:00","end":"17:00"}`,
+      'The defaultDispatchHours setting must be a JSON object of strings, e.g. {"start":"09:00","end":"17:00"}',
     )
   }
 }
@@ -67,18 +63,19 @@ export const resolveCallDefaults = ({
     .find((tz) => tz !== undefined)
   const timeZone = canonicalTimeZone(setTimeZone ?? DEFAULT_BLAND_TIMEZONE)
 
-  const dispatchHoursSource = [
-    { value: fieldDispatchHours, source: 'The Dispatch hours field' },
-    { value: otherData?.dispatch_hours, source: 'dispatch_hours in Other data' },
-    {
-      value: nonEmptyString(settings.defaultDispatchHours),
-      source: 'The defaultDispatchHours setting',
-    },
-  ].find(({ value }) => !isEmpty(value))
-  const dispatchHours =
-    dispatchHoursSource === undefined
-      ? undefined
-      : parseDispatchHours(dispatchHoursSource.value, dispatchHoursSource.source)
+  const fieldOrOtherData = [fieldDispatchHours, otherData?.dispatch_hours].find(
+    (value) => value !== undefined && value !== null && !isEmpty(value),
+  )
+
+  let dispatchHours: Record<string, string> | undefined
+  if (fieldOrOtherData !== undefined) {
+    dispatchHours = DispatchHoursSchema.parse(fieldOrOtherData)
+  } else {
+    const setting = nonEmptyString(settings.defaultDispatchHours)
+    if (setting !== undefined) {
+      dispatchHours = parseDispatchHoursSetting(setting)
+    }
+  }
 
   return {
     timeZone,

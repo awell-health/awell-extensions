@@ -11,28 +11,9 @@ import {
   type CreateSmsConversationInputType,
   type CreateSmsConversationResponseType,
 } from './schema'
-import {
-  ENCRYPTED_KEY,
-  REDACTED,
-  redactEncryptedKeyField,
-} from '../lib/encryptedKey'
+import { ENCRYPTED_KEY, REDACTED } from '../lib/encryptedKey'
 
 const SECRET_HEADERS = ['Authorization', ENCRYPTED_KEY] as const
-
-/**
- * `data` with a top-level encrypted_key redacted. A body that mentions
- * encrypted_key anywhere else, or isn't JSON, is replaced whole.
- */
-const redactRequestBody = (data: string): string => {
-  try {
-    const parsed: unknown = JSON.parse(data)
-    const redacted = redactEncryptedKeyField(parsed)
-    if (redacted !== parsed) {
-      return JSON.stringify(redacted)
-    }
-  } catch {}
-  return `${REDACTED}: request body`
-}
 
 export class BlandApiClient {
   private readonly client: AxiosInstance
@@ -57,13 +38,6 @@ export class BlandApiClient {
           }
         }
         error.request = undefined
-        // sendCallWithPathway can still send encrypted_key in the body.
-        if (
-          typeof error.config?.data === 'string' &&
-          error.config.data.includes(ENCRYPTED_KEY)
-        ) {
-          error.config.data = redactRequestBody(error.config.data)
-        }
         if (error.response !== undefined) {
           error.response.request = undefined
           const { status, data } = error.response
