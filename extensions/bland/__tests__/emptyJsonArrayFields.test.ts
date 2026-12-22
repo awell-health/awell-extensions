@@ -22,11 +22,7 @@ const actions = [
   {
     name: 'sendCallWithAgent',
     action: sendCallWithAgent,
-    baseFields: {
-      phoneNumber: '+12133734253',
-      agentId: 'agentId',
-      callTime: '11:00',
-    },
+    baseFields: { phoneNumber: '+12133734253', agentId: 'agentId' },
     // Bland rejects call-level tools on agent calls, so the action has no Tools field
     jsonArrayFields: ['dynamic_data', 'pronunciation_guide'],
   },
@@ -90,7 +86,7 @@ describe.each(actions)(
       async (field) => {
         const value = [{ word: 'Awell', pronunciation: 'ah-well' }]
         await run({ [field]: JSON.stringify(value) })
-        expect(sendCallSpy.mock.calls[0][0]).toEqual(
+        expect(sendCallSpy).toHaveBeenCalledWith(
           expect.objectContaining({ [field]: value }),
         )
       },

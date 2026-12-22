@@ -5,10 +5,6 @@ import { type settings } from '../../settings'
 import { fields, FieldsValidationSchema, dataPoints } from './config'
 import { SendCallInputSchema } from '../../api/schema'
 import { addActivityEventLog } from '../../../../src/lib/awell/addEventLog'
-import {
-  redactEncryptedKey,
-  resolveEncryptedKey,
-} from '../../lib/encryptedKey'
 
 export const sendCallWithPathway: Action<
   typeof fields,
@@ -24,17 +20,10 @@ export const sendCallWithPathway: Action<
   dataPoints,
   supports_automated_retries: true,
   onEvent: async ({ payload, onComplete, onError, helpers }): Promise<void> => {
-    helpers.log(
-      { fields: redactEncryptedKey(payload.fields) },
-      'Processing sendCallWithPathway',
-    )
+    helpers.log({ fields: payload.fields }, 'Processing sendCallWithPathway')
 
     try {
-      const {
-        fields: allFields,
-        blandSdk,
-        settings,
-      } = await validatePayloadAndCreateSdk(
+      const { fields: allFields, blandSdk } = await validatePayloadAndCreateSdk(
         {
           fieldsSchema: FieldsValidationSchema,
           payload,
@@ -51,11 +40,7 @@ export const sendCallWithPathway: Action<
         return undefined
       }
 
-      const { otherData: rawOtherData, ...fields } = allFields
-      const { encryptedKey, otherData } = resolveEncryptedKey({
-        setting: settings.twilioEncryptionKey,
-        otherData: rawOtherData,
-      })
+      const { otherData, ...fields } = allFields
 
       // TEMPORARY: remap a specific pathway_id to a new one. Remove once the
       // upstream caller is updated to send the new id directly.
@@ -99,7 +84,7 @@ export const sendCallWithPathway: Action<
         console.error('unable to use new helpers.log')
         console.error(JSON.stringify(err))
       }
-      const { data } = await blandSdk.sendCall(sendCallInput, { encryptedKey })
+      const { data } = await blandSdk.sendCall(sendCallInput)
 
       /**
        * If a webhook is provided, we don't need to complete the action
