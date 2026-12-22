@@ -581,6 +581,100 @@ describe('Bland - Send call with agent', () => {
       expect(sendCallSpy.mock.calls[0][0].timezone).toBe('America/Chicago')
     })
 
+    it('treats a blank timezone in otherData as unset and sends no timezone', async () => {
+      await run({
+        agentId: AGENT_ID,
+        otherData: JSON.stringify({ timezone: '  ', foo: 'bar' }),
+      })
+
+      expect(onError).not.toHaveBeenCalled()
+      const body = sendCallSpy.mock.calls[0][0]
+      expect(body).not.toHaveProperty('timezone')
+      expect(body.foo).toBe('bar')
+    })
+
+    it('treats empty dispatch_hours in otherData as unset and sends none', async () => {
+      await run({
+        agentId: AGENT_ID,
+        otherData: JSON.stringify({ dispatch_hours: {} }),
+      })
+
+      expect(onError).not.toHaveBeenCalled()
+      expect(sendCallSpy.mock.calls[0][0]).not.toHaveProperty('dispatch_hours')
+    })
+
+    it.each([
+      [
+        'the Dispatch hours field',
+        { dispatch_hours: '{"start":9}' },
+        /The Dispatch hours field must be a JSON object of strings/,
+      ],
+      [
+        'otherData',
+        { otherData: JSON.stringify({ dispatch_hours: { start: 9 } }) },
+        /dispatch_hours in Other data must be a JSON object of strings/,
+      ],
+    ])(
+      'fails with a readable message, without calling Bland, when dispatch hours in %s are invalid',
+      async (_source, fields, message) => {
+        await run({ agentId: AGENT_ID, ...fields })
+
+        expect(sendCallSpy).not.toHaveBeenCalled()
+        expect(errorText()).toMatch(message)
+      },
+    )
+
+    it('sends a call time outside dispatch_hours unchanged, as sendCallWithPathway does', async () => {
+      await run(
+        { agentId: AGENT_ID, callTime: '20:00' },
+        {
+          defaultTimezone: 'America/Chicago',
+          defaultDispatchHours: '{"start":"09:00","end":"17:00"}',
+        },
+      )
+
+      expect(onError).not.toHaveBeenCalled()
+      expect(sendCallSpy.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          start_time: '2026-01-26 20:00:00 -06:00',
+          dispatch_hours: { start: '09:00', end: '17:00' },
+        }),
+      )
+    })
+
+    it('uses the dispatch_hours field over otherData', async () => {
+      await run({
+        agentId: AGENT_ID,
+        dispatch_hours: '{"start":"08:00","end":"12:00"}',
+        otherData: JSON.stringify({
+          dispatch_hours: { start: '10:00', end: '14:00' },
+        }),
+      })
+
+      expect(sendCallSpy.mock.calls[0][0].dispatch_hours).toEqual({
+        start: '08:00',
+        end: '12:00',
+      })
+    })
+
+    it('uses twilioEncryptionKey over otherData.encrypted_key, and keeps both out of the body and logs', async () => {
+      await run(
+        {
+          agentId: AGENT_ID,
+          otherData: JSON.stringify({ encrypted_key: 'legacy-1' }),
+        },
+        { twilioEncryptionKey: 'enc-S' },
+      )
+
+      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'enc-S' })
+      const body = JSON.stringify(sendCallSpy.mock.calls[0][0])
+      const logs = JSON.stringify((helpers.log as jest.Mock).mock.calls)
+      for (const secret of ['enc-S', 'legacy-1']) {
+        expect(body).not.toContain(secret)
+        expect(logs).not.toContain(secret)
+      }
+    })
+
     it('does not send the scheduling fields to Bland', async () => {
       await run({
         agentId: AGENT_ID,
