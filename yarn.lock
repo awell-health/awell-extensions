@@ -218,7 +218,7 @@ __metadata:
   dependencies:
     "@airtop/sdk": "npm:^0.1.47"
     "@awell-health/awell-sdk": "npm:^0.1.32"
-    "@awell-health/extensions-core": "npm:1.3.8"
+    "@awell-health/extensions-core": "npm:1.4.11"
     "@awell-health/healthie-sdk": "npm:^0.1.2"
     "@calcom/embed-react": "npm:^1.5.3"
     "@dropbox/sign": "npm:^1.11.0"
@@ -324,9 +324,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@awell-health/extensions-core@npm:1.3.8":
-  version: 1.3.8
-  resolution: "@awell-health/extensions-core@npm:1.3.8"
+"@awell-health/extensions-core@npm:1.4.11":
+  version: 1.4.11
+  resolution: "@awell-health/extensions-core@npm:1.4.11"
   dependencies:
     "@langchain/core": "npm:^1.2.0"
     "@langchain/openai": "npm:^1.5.1"
@@ -345,7 +345,7 @@ __metadata:
     "@awell-health/awell-sdk": "*"
   bin:
     awell-ext: ./dist/cli/bin.js
-  checksum: 10/d1e4d6d22bd1ed7604b957be478d80166ca26dccfce90ab48cd8033431a8d875182e3d27ea56bf187899971bf381972d1fc25ee41b4b5c807011a41373865a0c
+  checksum: 10/d4615d6f1468be388e36c5d5ebbb2f3d743f756db31491a5245a5ecdf9add1c27714460f11e34ff192d440ebec67b740d0979050184dfa5f1e5e0ede95ce7b86
   languageName: node
   linkType: hard
 
