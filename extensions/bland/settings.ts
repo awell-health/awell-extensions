@@ -38,7 +38,7 @@ export const settings = {
     label: 'Twilio encryption key',
     obfuscated: true,
     description:
-      'For calls from your own Twilio numbers: the encrypted key Bland gives you for your Twilio account. Sent only as the encrypted_key request header by "Send call with agent" and "Send call with pathway". "Send call with pathway" still sends "Other data" in the request body unchanged.',
+      'For calls from your own Twilio numbers: the encrypted key Bland gives you for your Twilio account. Sent only as the encrypted_key request header by "Send call with agent" and "Send call with pathway". Both actions still send "Other data" in the request body unchanged.',
     required: false,
   },
 } satisfies Record<string, Setting>
