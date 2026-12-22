@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Rolled back the `sendCallWithAgent` scheduling (**Call time**, **Buffer (minutes)**, **Skip US federal holidays and weekends**, the `scheduled_time` data point), the **Default timezone**, **Default dispatch hours** and **Twilio encryption key** settings, and the `encrypted_key` header, released in v2.1.245–v2.1.247. `sendCallWithAgent` sends calls immediately again.
+- Kept from those releases: an `encrypted_key` in **Other data** is redacted in the `sendCallWithAgent` and `sendCallWithPathway` logs, and Bland API errors no longer carry the API key or an `encrypted_key` (redacted in the error's request headers and body, raw request objects dropped). What is sent to Bland is unchanged.
+
 - Added `sendCallWithAgent` action: send a call run by a Bland Agent via `POST /v1/calls` with `agent_id` and an optional `agent_version`. It shares the pathway action's fields, without Pathway ID, Pathway version, Tools and Analysis preset, which don't apply to agent calls. `sendCallWithPathway` is unchanged. The request to Bland is now checked before sending: `agent_id` cannot be combined with `pathway_id`, `persona_id`, `task` or `tools`, and `agent_version` requires `agent_id`.
 
 - Fixed **Tools**, **Dynamic data** and **Pronunciation guide** on `sendCall` and `sendCallWithPathway` sending an empty array to Bland when the field was cleared (`""`, `[]` or `{}`). Bland rejects `tools: []` with a `400`. An empty value is now treated as not set and left out of the request.
