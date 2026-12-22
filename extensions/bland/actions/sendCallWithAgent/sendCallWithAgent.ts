@@ -1,5 +1,4 @@
 import { type Action } from '@awell-health/extensions-core'
-import { omit } from 'lodash'
 import { Category } from '@awell-health/extensions-core'
 import { validatePayloadAndCreateSdk } from '../../lib/validatePayloadAndCreateSdk'
 import { type settings } from '../../settings'
@@ -92,9 +91,7 @@ export const sendCallWithAgent: Action<
       const sendCallInput = SendCallInputSchema.parse({
         ...fields,
         webhook: getWebhookUrl(),
-        // there was a 'webhook' field in this otherData object. Its timezone
-        // and dispatch_hours are resolved above and set below when not blank.
-        ...omit(otherData, ['timezone', 'dispatch_hours']),
+        ...otherData, // there was a 'webhook' field in this otherData object
         start_time: blandStartTime,
         // Unset, Bland chooses the timezone (from the phone number for US calls).
         ...(!timeZoneIsDefault && { timezone: timeZone }),

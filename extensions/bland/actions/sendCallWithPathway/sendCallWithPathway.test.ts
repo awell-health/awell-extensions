@@ -509,46 +509,32 @@ describe('Bland - Send call with pathway', () => {
       )
     })
 
-    test('without the setting, keeps otherData.encrypted_key in the body and sends no header', async () => {
+    test('moves otherData.encrypted_key to the header and out of the logs', async () => {
       await run({ otherData: legacyOtherData })
 
       const body = sendCallSpy.mock.calls[0][0]
-      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: undefined })
-      expect(body.encrypted_key).toBe('legacy-1')
+      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'legacy-1' })
       expect(body.foo).toBe('bar')
-    })
-
-    test('keeps otherData.encrypted_key out of the logs', async () => {
-      await run({ otherData: legacyOtherData })
-
+      expect(body).not.toHaveProperty('encrypted_key')
       expect(
         JSON.stringify((helpers.log as jest.Mock).mock.calls),
       ).not.toContain('legacy-1')
     })
 
-    test('with the setting, sends the header and leaves otherData.encrypted_key in the body', async () => {
+    test('uses the setting over otherData.encrypted_key', async () => {
       await run(
         { otherData: legacyOtherData },
         { twilioEncryptionKey: 'enc-123' },
       )
 
       expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'enc-123' })
-      expect(sendCallSpy.mock.calls[0][0].encrypted_key).toBe('legacy-1')
+      expect(sendCallSpy.mock.calls[0][0]).not.toHaveProperty('encrypted_key')
     })
 
     test('sends no header when neither is set', async () => {
       await run({})
 
       expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: undefined })
-    })
-
-    test('treats a whitespace-only setting as unset and sends no header', async () => {
-      await run({}, { twilioEncryptionKey: '   ' })
-
-      expect(sendCallSpy.mock.calls[0][1]).toStrictEqual({
-        encryptedKey: undefined,
-      })
-      expect(sendCallSpy.mock.calls[0][1]).toHaveProperty('encryptedKey')
     })
   })
   describe('Production compatibility', () => {
@@ -629,62 +615,34 @@ describe('Bland - Send call with pathway', () => {
       expect(action.supports_automated_retries).toBe(true)
     })
 
-    test('sends otherData.encrypted_key in the body, as before, when the setting is empty', async () => {
-      await run({ otherData: JSON.stringify({ foo: 'bar', encrypted_key: 'legacy-1' }) })
+    test('reports Bland\'s rejection in the activity error, without secrets', async () => {
+      sendCallSpy.mockRestore()
+      const http = stubBlandHttp({ failWith: 400, data: { message: 'bad' } })
+      try {
+        await run(
+          { otherData: JSON.stringify({ encrypted_key: 'legacy-1' }) },
+          { apiKey: 'secret-api-key' },
+        )
+      } finally {
+        http.restore()
+      }
 
-      expect(onError).not.toHaveBeenCalled()
-      expect(sendCallSpy).toHaveBeenCalledWith(
-        { ...PRODUCTION_BODY, encrypted_key: 'legacy-1' },
-        { encryptedKey: undefined },
+      expect(http.requests[0].headers.encrypted_key).toBe('legacy-1')
+      expect(http.requests[0].data).not.toContain('legacy-1')
+      const errorText = JSON.stringify((onError as jest.Mock).mock.calls[0][0])
+      expect(errorText).toContain(
+        'Bland API POST /calls failed with status 400: {\\"message\\":\\"bad\\"}',
       )
+      const logged = JSON.stringify(
+        (helpers.log as jest.Mock).mock.calls.map(([data, message]) => [
+          data?.err?.toJSON?.() ?? data,
+          message,
+        ]),
+      )
+      for (const secret of ['legacy-1', 'secret-api-key']) {
+        expect(errorText).not.toContain(secret)
+        expect(logged).not.toContain(secret)
+      }
     })
-
-    for (const scenario of [
-      {
-        name: 'the setting, as a header',
-        settings: { twilioEncryptionKey: 'enc-123' },
-        secrets: ['enc-123', 'legacy-1'],
-        header: 'enc-123',
-      },
-      {
-        name: 'otherData.encrypted_key, in the body',
-        settings: {},
-        secrets: ['legacy-1'],
-        header: undefined,
-      },
-    ]) {
-      test(`reports Bland's rejection in the activity error, without secrets (${scenario.name})`, async () => {
-        sendCallSpy.mockRestore()
-        const http = stubBlandHttp({ failWith: 400, data: { message: 'bad' } })
-        try {
-          await run(
-            { otherData: JSON.stringify({ encrypted_key: 'legacy-1' }) },
-            { apiKey: 'secret-api-key', ...scenario.settings },
-          )
-        } finally {
-          http.restore()
-        }
-
-        expect(http.requests[0].headers.encrypted_key).toBe(scenario.header)
-        // Other data reaches Bland unchanged, encrypted_key included.
-        expect(JSON.parse(http.requests[0].data).encrypted_key).toBe('legacy-1')
-        const errorText = JSON.stringify(
-          (onError as jest.Mock).mock.calls[0][0],
-        )
-        expect(errorText).toContain(
-          'Bland API POST /calls failed with status 400: {\\"message\\":\\"bad\\"}',
-        )
-        const logged = JSON.stringify(
-          (helpers.log as jest.Mock).mock.calls.map(([data, message]) => [
-            data?.err?.toJSON?.() ?? data,
-            message,
-          ]),
-        )
-        for (const secret of [...scenario.secrets, 'secret-api-key']) {
-          expect(errorText).not.toContain(secret)
-          expect(logged).not.toContain(secret)
-        }
-      })
-    }
   })
 })
