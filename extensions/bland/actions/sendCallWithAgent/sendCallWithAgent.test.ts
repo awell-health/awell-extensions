@@ -512,37 +512,19 @@ describe('Bland - Send call with agent', () => {
       )
     })
 
-    it('without the setting, keeps otherData.encrypted_key in the body and sends no header, as sendCallWithPathway does', async () => {
+    it('moves otherData.encrypted_key to the header and out of the logs', async () => {
       await run({
         agentId: AGENT_ID,
         otherData: JSON.stringify({ encrypted_key: 'legacy-1', foo: 'bar' }),
       })
 
       const body = sendCallSpy.mock.calls[0][0]
-      expect(sendCallSpy.mock.calls[0][1]).toStrictEqual({
-        encryptedKey: undefined,
-      })
-      expect(body.encrypted_key).toBe('legacy-1')
+      expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'legacy-1' })
       expect(body.foo).toBe('bar')
-    })
-
-    it('keeps otherData.encrypted_key out of the logs', async () => {
-      await run({
-        agentId: AGENT_ID,
-        otherData: JSON.stringify({ encrypted_key: 'legacy-1', foo: 'bar' }),
-      })
-
+      expect(body).not.toHaveProperty('encrypted_key')
       expect(JSON.stringify((helpers.log as jest.Mock).mock.calls)).not.toContain(
         'legacy-1',
       )
-    })
-
-    it('treats a whitespace-only setting as unset and sends no header', async () => {
-      await run({ agentId: AGENT_ID }, { twilioEncryptionKey: '   ' })
-
-      expect(sendCallSpy.mock.calls[0][1]).toStrictEqual({
-        encryptedKey: undefined,
-      })
     })
 
     it.each(['America/Indiana/Indianapolis', 'Asia/Kolkata', 'Etc/UTC'])(
@@ -675,7 +657,7 @@ describe('Bland - Send call with agent', () => {
       })
     })
 
-    it('with the setting, sends the header and leaves otherData.encrypted_key in the body', async () => {
+    it('uses twilioEncryptionKey over otherData.encrypted_key, and keeps both out of the body and logs', async () => {
       await run(
         {
           agentId: AGENT_ID,
@@ -685,11 +667,10 @@ describe('Bland - Send call with agent', () => {
       )
 
       expect(sendCallSpy.mock.calls[0][1]).toEqual({ encryptedKey: 'enc-S' })
-      const body = sendCallSpy.mock.calls[0][0]
-      expect(body.encrypted_key).toBe('legacy-1')
-      expect(JSON.stringify(body)).not.toContain('enc-S')
+      const body = JSON.stringify(sendCallSpy.mock.calls[0][0])
       const logs = JSON.stringify((helpers.log as jest.Mock).mock.calls)
       for (const secret of ['enc-S', 'legacy-1']) {
+        expect(body).not.toContain(secret)
         expect(logs).not.toContain(secret)
       }
     })
@@ -740,8 +721,7 @@ describe('Bland - Send call with agent', () => {
           { apiKey: 'secret-api-key' },
         )
 
-        expect(http.requests[0].headers.encrypted_key).toBeUndefined()
-        expect(JSON.parse(http.requests[0].data).encrypted_key).toBe('legacy-1')
+        expect(http.requests[0].headers.encrypted_key).toBe('legacy-1')
         expect(onError).toHaveBeenCalled()
         expect(errorText()).toContain('failed with status 400')
         const logged = JSON.stringify(

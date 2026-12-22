@@ -9,9 +9,8 @@ import { addActivityEventLog } from '../../../../src/lib/awell/addEventLog'
 import { resolveCallDefaults, scheduleCall } from '../../lib/callSchedule'
 import {
   redactEncryptedKey,
-  redactEncryptedKeyField,
+  resolveEncryptedKey,
 } from '../../lib/encryptedKey'
-import { nonEmptyString } from '../../lib/nonEmptyString'
 
 export const sendCallWithAgent: Action<
   typeof fields,
@@ -57,7 +56,7 @@ export const sendCallWithAgent: Action<
       }
 
       const {
-        otherData,
+        otherData: rawOtherData,
         callTime,
         bufferMinutes,
         skipHolidaysAndWeekends,
@@ -66,10 +65,10 @@ export const sendCallWithAgent: Action<
         ...fields
       } = allFields
 
-      // As in sendCallWithPathway: the encrypted_key header is sent only when
-      // the Twilio encryption key setting is set, and an encrypted_key in
-      // Other data still goes in the body.
-      const encryptedKey = nonEmptyString(settings.twilioEncryptionKey)
+      const { encryptedKey, otherData } = resolveEncryptedKey({
+        setting: settings.twilioEncryptionKey,
+        otherData: rawOtherData,
+      })
       const { timeZone, timeZoneIsDefault, dispatchHours } =
         resolveCallDefaults({
           fieldTimezone,
@@ -116,10 +115,7 @@ export const sendCallWithAgent: Action<
 
       // TODO: remove this once we validate helpers.log in production
       try {
-        helpers.log(
-          { sendCallInput: redactEncryptedKeyField(sendCallInput) },
-          'Sending call to Bland',
-        )
+        helpers.log({ sendCallInput }, 'Sending call to Bland')
       } catch (err) {
         console.error('unable to use new helpers.log')
         console.error(JSON.stringify(err))
