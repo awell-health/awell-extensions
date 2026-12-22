@@ -5,6 +5,11 @@ import { type settings } from '../../settings'
 import { fields, FieldsValidationSchema, dataPoints } from './config'
 import { SendCallInputSchema } from '../../api/schema'
 import { addActivityEventLog } from '../../../../src/lib/awell/addEventLog'
+import { resolveCallDefaults, scheduleCall } from '../../lib/callSchedule'
+import {
+  redactEncryptedKey,
+  resolveEncryptedKey,
+} from '../../lib/encryptedKey'
 
 export const sendCallWithAgent: Action<
   typeof fields,
@@ -14,16 +19,25 @@ export const sendCallWithAgent: Action<
   key: 'sendCallWithAgent',
   category: Category.COMMUNICATION,
   title: 'Send call with agent',
-  description: 'Send an AI phone call run by a Bland Agent',
+  description:
+    'Send an AI phone call run by a Bland Agent, scheduled for a set local time on the next available day',
   fields,
   previewable: true,
   dataPoints,
-  supports_automated_retries: true,
+  // No automated retries: Bland has no idempotency key, so retrying after
+  // Bland accepted the call would place a second call to the patient.
   onEvent: async ({ payload, onComplete, onError, helpers }): Promise<void> => {
-    helpers.log({ fields: payload.fields }, 'Processing sendCallWithAgent')
+    helpers.log(
+      { fields: redactEncryptedKey(payload.fields) },
+      'Processing sendCallWithAgent',
+    )
 
     try {
-      const { fields: allFields, blandSdk } = await validatePayloadAndCreateSdk(
+      const {
+        fields: allFields,
+        blandSdk,
+        settings,
+      } = await validatePayloadAndCreateSdk(
         {
           fieldsSchema: FieldsValidationSchema,
           payload,
@@ -40,12 +54,48 @@ export const sendCallWithAgent: Action<
         return undefined
       }
 
-      const { otherData, ...fields } = allFields
+      const {
+        otherData: rawOtherData,
+        callTime,
+        bufferMinutes,
+        skipHolidaysAndWeekends,
+        timezone: fieldTimezone,
+        dispatch_hours: fieldDispatchHours,
+        ...fields
+      } = allFields
+
+      const { encryptedKey, otherData } = resolveEncryptedKey({
+        setting: settings.twilioEncryptionKey,
+        otherData: rawOtherData,
+      })
+      const { timeZone, timeZoneIsDefault, dispatchHours } =
+        resolveCallDefaults({
+          fieldTimezone,
+          fieldDispatchHours,
+          otherData,
+          settings,
+        })
+      if (timeZoneIsDefault) {
+        helpers.log(
+          { timeZone },
+          `Warning: no timezone set in the Timezone field, Other data or the Default timezone setting. Bland chooses the call's timezone; the call time is read in ${timeZone}`,
+        )
+      }
+      const { startTime, blandStartTime } = scheduleCall(new Date(), {
+        callTime,
+        bufferMinutes,
+        timeZone,
+        skipHolidaysAndWeekends,
+      })
 
       const sendCallInput = SendCallInputSchema.parse({
         ...fields,
         webhook: getWebhookUrl(),
         ...otherData, // there was a 'webhook' field in this otherData object
+        start_time: blandStartTime,
+        // Unset, Bland chooses the timezone (from the phone number for US calls).
+        ...(!timeZoneIsDefault && { timezone: timeZone }),
+        ...(dispatchHours !== undefined && { dispatch_hours: dispatchHours }),
         phone_number: fields.phoneNumber,
         agent_id: fields.agentId,
         agent_version: fields.agentVersion,
@@ -67,7 +117,7 @@ export const sendCallWithAgent: Action<
         console.error('unable to use new helpers.log')
         console.error(JSON.stringify(err))
       }
-      const { data } = await blandSdk.sendCall(sendCallInput)
+      const { data } = await blandSdk.sendCall(sendCallInput, { encryptedKey })
 
       /**
        * If a webhook is provided, we don't need to complete the action
@@ -80,10 +130,11 @@ export const sendCallWithAgent: Action<
       await onComplete({
         data_points: {
           call_id: data.call_id,
+          scheduled_time: startTime.toISOString(),
         },
         events: [
           addActivityEventLog({
-            message: `Request for call with agent sent to Bland.\nStatus: ${data.status}\nCall ID: ${data.call_id}\nMessage: ${data.message}`,
+            message: `Request for call with agent sent to Bland.\nScheduled for: ${blandStartTime} (${timeZone})\nStatus: ${data.status}\nCall ID: ${data.call_id}\nMessage: ${data.message}`,
           }),
         ],
       })

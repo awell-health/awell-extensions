@@ -11,6 +11,9 @@ import {
   type CreateSmsConversationInputType,
   type CreateSmsConversationResponseType,
 } from './schema'
+import { ENCRYPTED_KEY, REDACTED } from '../lib/encryptedKey'
+
+const SECRET_HEADERS = ['Authorization', ENCRYPTED_KEY] as const
 
 export class BlandApiClient {
   private readonly client: AxiosInstance
@@ -25,22 +28,43 @@ export class BlandApiClient {
     })
     // Bland explains a rejection in the response body; axios's default message drops it.
     this.client.interceptors.response.use(undefined, async (error) => {
-      if (axios.isAxiosError(error) && error.response !== undefined) {
-        const { status, data } = error.response
-        const body = typeof data === 'string' ? data : JSON.stringify(data)
-        // Capped so a gateway HTML error page can't flood the activity feed.
-        error.message = `Bland API ${error.config?.method?.toUpperCase() ?? ''} ${error.config?.url ?? ''} failed with status ${status}: ${String(body).slice(0, 500)}`
+      if (axios.isAxiosError(error)) {
+        // Errors get logged whole. Keep the API key and the Twilio key out:
+        // redact them in the request config and drop the raw request objects,
+        // whose header block carries both.
+        for (const header of SECRET_HEADERS) {
+          if (error.config?.headers?.[header] !== undefined) {
+            error.config.headers[header] = REDACTED
+          }
+        }
+        error.request = undefined
+        if (error.response !== undefined) {
+          error.response.request = undefined
+          const { status, data } = error.response
+          const body = typeof data === 'string' ? data : JSON.stringify(data)
+          // Capped so a gateway HTML error page can't flood the activity feed.
+          error.message = `Bland API ${error.config?.method?.toUpperCase() ?? ''} ${error.config?.url ?? ''} failed with status ${status}: ${String(body).slice(0, 500)}`
+        }
       }
       return await Promise.reject(error)
     })
   }
 
+  /**
+   * @param options.encryptedKey Bland's key for a bring-your-own Twilio
+   * account. Sent only as the `encrypted_key` header, never in the body.
+   */
   async sendCall(
-    input: SendCallInputType
+    input: SendCallInputType,
+    options: { encryptedKey?: string } = {},
   ): Promise<AxiosResponse<SendCallResponseType>> {
+    const { encryptedKey } = options
     const response = await this.client.post<SendCallResponseType>(
       `/calls`,
-      input
+      input,
+      encryptedKey !== undefined && encryptedKey !== ''
+        ? { headers: { [ENCRYPTED_KEY]: encryptedKey } }
+        : undefined,
     )
 
     return response
