@@ -5,6 +5,10 @@ import { type settings } from '../../settings'
 import { fields, FieldsValidationSchema, dataPoints } from './config'
 import { SendCallInputSchema } from '../../api/schema'
 import { addActivityEventLog } from '../../../../src/lib/awell/addEventLog'
+import {
+  redactEncryptedKey,
+  redactEncryptedKeyField,
+} from '../../lib/encryptedKey'
 
 export const sendCallWithPathway: Action<
   typeof fields,
@@ -20,7 +24,10 @@ export const sendCallWithPathway: Action<
   dataPoints,
   supports_automated_retries: true,
   onEvent: async ({ payload, onComplete, onError, helpers }): Promise<void> => {
-    helpers.log({ fields: payload.fields }, 'Processing sendCallWithPathway')
+    helpers.log(
+      { fields: redactEncryptedKey(payload.fields) },
+      'Processing sendCallWithPathway',
+    )
 
     try {
       const { fields: allFields, blandSdk } = await validatePayloadAndCreateSdk(
@@ -79,7 +86,10 @@ export const sendCallWithPathway: Action<
 
       // TODO: remove this once we validate helpers.log in production
       try {
-        helpers.log({ sendCallInput }, 'Sending call to Bland')
+        helpers.log(
+          { sendCallInput: redactEncryptedKeyField(sendCallInput) },
+          'Sending call to Bland',
+        )
       } catch (err) {
         console.error('unable to use new helpers.log')
         console.error(JSON.stringify(err))
