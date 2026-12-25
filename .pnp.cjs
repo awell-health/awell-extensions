@@ -3053,7 +3053,7 @@ const RAW_RUNTIME_STATE =
           ["@medplum/core", "virtual:e1018e3c164b28dbcac791458fee205056e4119d33330e2d444ffedc10e147942fb36e46a5a0983400b528ee653041156f5d907bb1aaed9e2e38e7272be05dda#npm:2.2.10"],\
           ["axios", "npm:1.22.0"],\
           ["dayjs", "npm:1.11.13"],\
-          ["fast-xml-parser", "npm:5.12.1"],\
+          ["fast-xml-parser", "npm:5.12.2"],\
           ["http-status", "npm:1.7.4"],\
           ["lodash", "npm:4.18.1"],\
           ["semver", "npm:7.8.6"],\
@@ -7610,10 +7610,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["fast-xml-builder", [\
-      ["npm:1.3.2", {\
-        "packageLocation": "./.yarn/cache/fast-xml-builder-npm-1.3.2-fdc42c88c1-147cba62ef.zip/node_modules/fast-xml-builder/",\
+      ["npm:1.3.4", {\
+        "packageLocation": "./.yarn/cache/fast-xml-builder-npm-1.3.4-7a123abdaf-2a2fd4e701.zip/node_modules/fast-xml-builder/",\
         "packageDependencies": [\
-          ["fast-xml-builder", "npm:1.3.2"],\
+          ["fast-xml-builder", "npm:1.3.4"],\
           ["path-expression-matcher", "npm:1.6.2"],\
           ["xml-naming", "npm:0.3.0"]\
         ],\
@@ -7621,16 +7621,16 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["fast-xml-parser", [\
-      ["npm:5.12.1", {\
-        "packageLocation": "./.yarn/cache/fast-xml-parser-npm-5.12.1-e4158e4c5b-eda4e8f187.zip/node_modules/fast-xml-parser/",\
+      ["npm:5.12.2", {\
+        "packageLocation": "./.yarn/cache/fast-xml-parser-npm-5.12.2-1b2a4c0ee2-178c90502b.zip/node_modules/fast-xml-parser/",\
         "packageDependencies": [\
-          ["fast-xml-parser", "npm:5.12.1"],\
+          ["fast-xml-parser", "npm:5.12.2"],\
           ["@nodable/entities", "npm:3.1.0"],\
-          ["fast-xml-builder", "npm:1.3.2"],\
-          ["is-unsafe", "npm:2.0.3"],\
+          ["fast-xml-builder", "npm:1.3.4"],\
+          ["is-unsafe", "npm:2.0.4"],\
           ["path-expression-matcher", "npm:1.6.2"],\
           ["strnum", "npm:2.5.1"],\
-          ["xml-naming", "npm:0.3.0"]\
+          ["xml-naming", "npm:0.3.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -9356,10 +9356,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["is-unsafe", [\
-      ["npm:2.0.3", {\
-        "packageLocation": "./.yarn/cache/is-unsafe-npm-2.0.3-d1db57bdfa-c3287873db.zip/node_modules/is-unsafe/",\
+      ["npm:2.0.4", {\
+        "packageLocation": "./.yarn/cache/is-unsafe-npm-2.0.4-d2aadd7254-2f982ab588.zip/node_modules/is-unsafe/",\
         "packageDependencies": [\
-          ["is-unsafe", "npm:2.0.3"]\
+          ["is-unsafe", "npm:2.0.4"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -14813,6 +14813,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/xml-naming-npm-0.3.0-83875da6c6-1a09c3f147.zip/node_modules/xml-naming/",\
         "packageDependencies": [\
           ["xml-naming", "npm:0.3.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:0.3.1", {\
+        "packageLocation": "./.yarn/cache/xml-naming-npm-0.3.1-b2cf9df6cc-34781e0a9c.zip/node_modules/xml-naming/",\
+        "packageDependencies": [\
+          ["xml-naming", "npm:0.3.1"]\
         ],\
         "linkType": "HARD"\
       }]\
